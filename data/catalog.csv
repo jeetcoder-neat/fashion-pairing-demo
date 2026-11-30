@@ -1,0 +1,17 @@
+item_id,category,display_name,color,pattern,formality,image_path
+T001,top,White cotton tee,white,solid,casual,
+T002,top,Navy striped shirt,navy,stripe,smart_casual,
+T003,top,Black graphic tee,black,graphic,casual,
+T004,top,Blue denim shirt,blue,solid,smart_casual,
+T005,top,Green floral blouse,green,floral,smart_casual,
+T006,top,Red knit sweater,red,solid,casual,
+T007,top,Beige linen shirt,beige,solid,smart_casual,
+T008,top,Pink formal blouse,pink,solid,formal,
+B001,bottom,Black straight jeans,black,denim_wash,casual,
+B002,bottom,Blue wide-leg jeans,blue,denim_wash,casual,
+B003,bottom,Beige chinos,beige,solid,smart_casual,
+B004,bottom,Navy tailored trousers,navy,solid,formal,
+B005,bottom,Olive cargo pants,green,solid,casual,
+B006,bottom,Black plaid trousers,black,plaid,smart_casual,
+B007,bottom,White linen pants,white,solid,smart_casual,
+B008,bottom,Red patterned skirt,red,floral,smart_casual

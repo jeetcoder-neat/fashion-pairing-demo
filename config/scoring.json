@@ -1,0 +1,12 @@
+{
+  "weights": {
+    "color": 1.0,
+    "pattern": 1.0,
+    "formality": 1.0
+  },
+  "compatibility_scale": {
+    "minimum": 0.0,
+    "maximum": 1.0
+  },
+  "missing_feature_policy": "neutral_exclude_from_weighted_average"
+}
