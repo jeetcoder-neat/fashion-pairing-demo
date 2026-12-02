@@ -4,7 +4,7 @@ A local demo that ranks catalog bottoms for a selected top using transparent ite
 
 ## Project status
 
-Milestone 0 (project skeleton and data contract) is in progress. See [the LLD](docs/LLD.md) and [implementation milestones](docs/MILESTONES.md).
+Milestones 0 and 1 establish the project, data contract, and validated local data readers. See [the LLD](docs/LLD.md) and [implementation milestones](docs/MILESTONES.md).
 
 ## Run
 
