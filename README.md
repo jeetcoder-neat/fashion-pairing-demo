@@ -4,7 +4,7 @@ A local demo that ranks catalog bottoms for a selected top using transparent ite
 
 ## Project status
 
-Milestones 0 and 1 establish the project, data contract, and validated local data readers. See [the LLD](docs/LLD.md) and [implementation milestones](docs/MILESTONES.md).
+Milestones 0–3 establish the project, validated data readers, metadata scorer, and local pairing flow. See [the LLD](docs/LLD.md) and [implementation milestones](docs/MILESTONES.md).
 
 ## Run
 
@@ -17,7 +17,7 @@ pip install -e '.[dev]'
 streamlit run src/app.py
 ```
 
-The app implementation arrives in a later milestone. M0 establishes the project, data formats, and sample data.
+The local app lets you select a top and inspect ranked bottoms with score factors and metadata coverage.
 
 ## Data
 
