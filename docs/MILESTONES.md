@@ -48,7 +48,7 @@
 - Ensure errors are understandable and the demo can be run from a clean local setup.
 - Capture a short walkthrough of the pairing and evaluation flows.
 
-**Done when:** a reviewer can run the demo and understand the business goal, scoring behavior, and evaluation limits.
+**Done when:** a reviewer can run the demo and understand the business goal, scoring behavior, and evaluation limits. Implemented in the M5 branch; pending merge.
 
 ## Later stretch goals
 

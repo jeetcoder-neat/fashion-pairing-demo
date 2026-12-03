@@ -1,33 +1,51 @@
 # Fashion Pairing Demo
 
-A local demo that ranks catalog bottoms for a selected top using transparent item metadata. The MVP uses hand-set compatibility weights and human-labeled pairs for evaluation.
+A local fashion recommendation prototype that ranks catalog bottoms for a selected top. It demonstrates product framing, explainable metadata scoring, data validation, and offline ranking evaluation.
 
-## Project status
+## Run locally
 
-Milestones 0–4 establish the project, validated data readers, metadata scorer, local pairing flow, and held-out evaluation view. See [the LLD](docs/LLD.md) and [implementation milestones](docs/MILESTONES.md).
-
-## Run
-
-Python 3.11 or newer is recommended.
+Requires Python 3.11 or newer.
 
 ```bash
+git clone https://github.com/jeetcoder-neat/fashion-pairing-demo.git
+cd fashion-pairing-demo
 python -m venv .venv
 source .venv/bin/activate
-pip install -e '.[dev]'
+pip install -e .
 streamlit run src/app.py
 ```
 
-The local app lets you select a top and inspect ranked bottoms with score factors and metadata coverage.
+On Windows PowerShell, activate the environment with `.venv\\Scripts\\Activate.ps1`.
 
-## Data
+## Demo walkthrough
 
-- `data/catalog.csv`: demo tops and bottoms with controlled metadata.
-- `data/pair_labels.csv`: human-style ordinal judgments (`0` poor, `1` acceptable, `2` works well).
-- `data/evaluation_split.json`: deterministic split grouped by top; holdout tops are not for tuning.
-- `config/scoring.json`: initial equal weights and compatibility value conventions.
+1. Open **Pair outfits**, select a top, and compare the ranked bottoms.
+2. Expand each result mentally through its color, pattern, and formality explanations; note compatibility and metadata coverage.
+3. Open **Evaluation** to inspect mean NDCG@5, held-out top/pair counts, and per-top scores.
+4. Explain that the evaluation uses a tiny synthetic dataset and illustrates the measurement flow, not market performance.
 
-See [data contract](docs/data-contract.md). Sample records are synthetic and intended only for this demo.
+## Architecture
 
-## Scope
+```text
+Streamlit UI → PairingUseCase → PairScorer
+      │              ↑
+      └── local data repositories (CSV/JSON)
+                     │
+Evaluation tab → EvaluationUseCase → NDCG@5
+```
 
-The MVP is a local Streamlit app for item-to-item pairing. Image embeddings, learned weights, personalization, and trend analysis are stretch goals or out of scope.
+The UI handles presentation; use cases coordinate workflows; repositories validate local data; the scorer is deterministic and has no UI or I/O dependency. See [LLD](docs/LLD.md) and [data contract](docs/data-contract.md).
+
+## Data and model limitations
+
+- Catalog items and compatibility labels are synthetic, hand-curated examples.
+- Color, pattern, and formality compatibility are heuristic lookup rules with equal initial weights.
+- The small holdout is grouped by top, but its scores are too noisy to generalize to shoppers or a market.
+- Compatibility is subjective. A score is a ranking aid, not an objective style judgment.
+- No user data, image embeddings, learned ranking model, trend feed, or cloud service is used.
+
+See [the demo guide](docs/demo-guide.md) for a reviewer walkthrough and extension ideas.
+
+## Project plan
+
+The MVP implementation milestones are complete. See [milestones](docs/MILESTONES.md) for the sequence and [LLD](docs/LLD.md) for component contracts. Image embeddings and learned weights are possible later experiments after collecting more labeled data.
