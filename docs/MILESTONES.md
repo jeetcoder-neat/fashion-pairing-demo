@@ -40,7 +40,7 @@
 - Report holdout counts and show an insufficient-data state when appropriate.
 - Build the evaluation view.
 
-**Done when:** evaluation is reproducible and no top’s pairs cross partitions.
+**Done when:** evaluation is reproducible and no top’s pairs cross partitions. Implemented in the M4 branch; pending merge.
 
 ## M5 — Demo polish and handoff
 

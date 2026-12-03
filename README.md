@@ -4,7 +4,7 @@ A local demo that ranks catalog bottoms for a selected top using transparent ite
 
 ## Project status
 
-Milestones 0–3 establish the project, validated data readers, metadata scorer, and local pairing flow. See [the LLD](docs/LLD.md) and [implementation milestones](docs/MILESTONES.md).
+Milestones 0–4 establish the project, validated data readers, metadata scorer, local pairing flow, and held-out evaluation view. See [the LLD](docs/LLD.md) and [implementation milestones](docs/MILESTONES.md).
 
 ## Run
 
