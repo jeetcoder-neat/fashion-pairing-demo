@@ -40,7 +40,7 @@
 - Report holdout counts and show an insufficient-data state when appropriate.
 - Build the evaluation view.
 
-**Done when:** evaluation is reproducible and no top’s pairs cross partitions. Implemented in the M4 branch; pending merge.
+**Done when:** evaluation is reproducible and no top’s pairs cross partitions. Complete and merged.
 
 ## M5 — Demo polish and handoff
 
@@ -48,7 +48,7 @@
 - Ensure errors are understandable and the demo can be run from a clean local setup.
 - Capture a short walkthrough of the pairing and evaluation flows.
 
-**Done when:** a reviewer can run the demo and understand the business goal, scoring behavior, and evaluation limits. Implemented in the M5 branch; pending merge.
+**Done when:** a reviewer can run the demo and understand the business goal, scoring behavior, and evaluation limits. Complete and merged.
 
 ## Later stretch goals
 

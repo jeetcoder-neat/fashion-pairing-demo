@@ -49,3 +49,5 @@ See [the demo guide](docs/demo-guide.md) for a reviewer walkthrough and extensio
 ## Project plan
 
 The MVP implementation milestones are complete. See [milestones](docs/MILESTONES.md) for the sequence and [LLD](docs/LLD.md) for component contracts. Image embeddings and learned weights are possible later experiments after collecting more labeled data.
+
+Current release: **0.1.0**. See [changelog](CHANGELOG.md).

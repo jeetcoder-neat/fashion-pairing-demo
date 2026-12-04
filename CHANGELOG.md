@@ -1,0 +1,23 @@
+# Changelog
+
+## 0.1.0 — 2026-12-04
+
+First portfolio-demo release of Fashion Pairing Demo.
+
+### Included
+
+- Local Streamlit flow to select a top and rank catalog bottoms.
+- Explainable metadata scoring for color, pattern, and formality.
+- Feature coverage and explicit missing-metadata behavior.
+- Validated local catalog, label, evaluation split, and scoring configuration files.
+- Held-out-by-top evaluation using graded NDCG@5.
+- Setup instructions and reviewer walkthrough.
+
+### Limitations
+
+- Product catalog and human judgments are synthetic examples.
+- Compatibility scores are hand-set heuristics, not learned predictions.
+- The small holdout is illustrative and does not estimate shopper preferences or business lift.
+- The app runs locally and is not hosted.
+
+See [README](README.md) for setup and [LLD](docs/LLD.md) for design details.
