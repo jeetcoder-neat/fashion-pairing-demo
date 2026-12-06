@@ -17,4 +17,5 @@ class PairingReviewRequest(BaseModel):
 class PairingReviewResponse(PairResponse):
     suggested_outfit_name: str
     image_data: str | None = None
+    image_mime_type: str | None = None
     image_message: str | None = None

@@ -7,7 +7,6 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from google.genai import errors as genai_errors
 
 from fashion_pairing_api.api.common.llm import get_fashion_llm, run_llm
 from fashion_pairing_api.api.common.supabase import get_current_user_id, get_supabase
@@ -17,7 +16,7 @@ from fashion_pairing_api.api.wardrobe.schemas import GarmentCreate, GarmentRespo
 from fashion_pairing_api.domain.wardrobe.models import Outfit
 from fashion_pairing_api.domain.wardrobe.types import GarmentType
 from fashion_pairing_api.domain.wardrobe.validators import GarmentValidator, OutfitValidationError
-from fashion_pairing_api.image_generation import OutfitImageGenerator
+from fashion_pairing_api.image_generation import CloudflareOutfitImageGenerator
 from fashion_pairing_api.models.items import Bottom, Top
 from fashion_pairing_api.repositories.garments import GarmentInUseError, GarmentRepository
 from fashion_pairing_api.repositories.outfits import OutfitRepository
@@ -95,7 +94,9 @@ def review_pairing(
     result = PairingReviewResponse(
         **pairing.model_dump(), suggested_outfit_name=_default_outfit_name(shirt, pants)
     )
-    generator: OutfitImageGenerator | None = http_request.app.state.outfit_image_generator
+    generator: CloudflareOutfitImageGenerator | None = (
+        http_request.app.state.outfit_image_generator
+    )
     if generator is None:
         result.image_message = (
             "Image generation is disabled."
@@ -133,14 +134,12 @@ def review_pairing(
         return result
 
     try:
-        result.image_data = generator.generate(
+        image = generator.generate(
             shirt, pants, request.mannequin, timeout_seconds=remaining_seconds,
             request_id=request_id,
         )
-    except genai_errors.APIError as error:
-        logger.error("Gemini outfit image generation failed code=%s: %s", error.code, error.message)
-        _release_image_quota(client, user_id)
-        result.image_message = "The pairing is ready, but Gemini couldn't create its image."
+        result.image_data = image.data
+        result.image_mime_type = image.mime_type
     except Exception:
         logger.exception("Outfit image generation failed")
         _release_image_quota(client, user_id)
