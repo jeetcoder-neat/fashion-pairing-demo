@@ -199,7 +199,7 @@ def _garment_response(garment, client: Client) -> GarmentResponse:
         if garment.image_path else None
     )
     return GarmentResponse(
-        id=garment.garment_id, garment_type=garment.garment_type, color=garment.color,
+        garment_id=garment.garment_id, garment_type=garment.garment_type, color=garment.color,
         pattern=garment.pattern, formality=garment.formality, image_url=image_url,
         mannequin=garment.mannequin, created_at=garment.created_at,
     )
