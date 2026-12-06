@@ -90,7 +90,8 @@ def review_pairing(
         category="bottom", color=pants.color, pattern=pants.pattern, formality=pants.formality
     )
     deadline = monotonic() + GEMINI_TIMEOUT_SECONDS
-    pairing = run_llm("match", lambda: llm.match(top, bottom))
+    request_id = http_request.state.request_id
+    pairing = run_llm("match", lambda: llm.match(top, bottom, request_id), request_id)
     result = PairingReviewResponse(
         **pairing.model_dump(), suggested_outfit_name=_default_outfit_name(shirt, pants)
     )
@@ -129,7 +130,8 @@ def review_pairing(
 
     try:
         result.image_data = generator.generate(
-            shirt, pants, request.mannequin, timeout_seconds=remaining_seconds
+            shirt, pants, request.mannequin, timeout_seconds=remaining_seconds,
+            request_id=request_id,
         )
     except genai_errors.APIError as error:
         logger.error("Gemini outfit image generation failed code=%s: %s", error.code, error.message)
