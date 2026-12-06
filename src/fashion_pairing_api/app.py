@@ -2,6 +2,7 @@
 
 import os
 import re
+import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 from uuid import uuid4
@@ -24,6 +25,10 @@ from fashion_pairing_api.settings import GEMINI_TIMEOUT_SECONDS, supabase_url as
 from supabase import create_client
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
+logging.basicConfig(
+    level=os.getenv("LOG_LEVEL", "INFO").upper(),
+    format="%(asctime)s %(levelname)s %(name)s %(message)s",
+)
 
 
 @asynccontextmanager
