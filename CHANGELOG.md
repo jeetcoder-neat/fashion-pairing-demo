@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0 — 2026-12-06
+
+Organized pair and recommendation endpoints into separate API packages with dedicated routers and Pydantic contracts. Shared item metadata and Gemini plumbing remain centralized.
+
 ## 0.3.0 — 2026-12-06
 
 Added `POST /recommend` to generate a complementary opposite-category item from metadata. Extracted Pydantic contracts and Gemini calls into dedicated modules and moved prompts into package data.

@@ -22,4 +22,4 @@ The endpoint reuses one Gemini SDK client created during FastAPI startup and clo
 
 ## KISS / SRP
 
-`app.py` owns routing, HTTP errors, and the Gemini client lifecycle. `schemas.py` defines both request and response contracts. `llm.py` owns the two Gemini calls and shared structured-output configuration. `prompts/match.txt` and `prompts/recommend.txt` hold versionable operation-specific instructions. No provider interfaces or extra abstraction layers are needed for one provider.
+`app.py` creates the FastAPI app, registers feature routers, and owns the shared Gemini client lifecycle. Each feature package (`api/pair/` and `api/recommend/`) owns its route and dedicated Pydantic request/response models. Common item metadata is shared in `models/items.py`. `api/common/llm.py` handles the shared LLM dependency and maps provider/validation errors to HTTP responses. `llm.py` owns Gemini structured-output calls; `prompts/` holds versionable operation instructions. This keeps each API independently understandable while sharing common item data and provider plumbing.

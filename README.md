@@ -30,6 +30,8 @@ Each metadata value can be `null` if unknown. The response contains a score from
 
 Set `GEMINI_MODEL` to override the default model (`gemini-2.5-flash`). Missing credentials return HTTP 503; Gemini or invalid model output returns HTTP 502. Request validation errors return HTTP 422.
 
-`POST /recommend` accepts an `item_x` with category `top` or `bottom` and returns a structured `item_y` in the opposite category, along with a short explanation. Pydantic contracts live in `src/fashion_pairing_api/schemas.py`; each operation's prompt is maintained under `src/fashion_pairing_api/prompts/`.
+`POST /recommend` accepts an `item_x` with category `top` or `bottom` and returns a structured `item_y` in the opposite category, along with a short explanation. Each operation's prompt is maintained under `src/fashion_pairing_api/prompts/`.
+
+API routes and feature-specific schemas are organized under `src/fashion_pairing_api/api/pair/` and `src/fashion_pairing_api/api/recommend/`. Shared garment metadata is in `models/items.py`.
 
 `assets/` contains licensed sample images from the earlier visual exploration; the API does not use them. See [asset credits](assets/README.md).
