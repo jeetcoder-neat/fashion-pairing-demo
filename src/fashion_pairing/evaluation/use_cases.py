@@ -3,8 +3,8 @@
 from dataclasses import dataclass
 
 from fashion_pairing.data.models import CatalogItem, EvaluationSplit, PairLabel
-from fashion_pairing.pairing.scorer import PairScorer, rank_pairs
 from fashion_pairing.evaluation.metrics import ndcg_at_k
+from fashion_pairing.pairing.scorer import PairScorer, rank_pairs
 
 
 @dataclass(frozen=True)
