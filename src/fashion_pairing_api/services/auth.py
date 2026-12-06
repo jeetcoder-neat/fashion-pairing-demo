@@ -11,9 +11,10 @@ class SupabaseAuthService:
         self._url = url
         self._publishable_key = publishable_key
 
-    def sign_up(self, email: str, password: str):
+    def sign_up(self, email: str, password: str, email_redirect_to: str | None = None):
         with self._client() as client:
-            return client.auth.sign_up({"email": email, "password": password})
+            options = {"email_redirect_to": email_redirect_to} if email_redirect_to else {}
+            return client.auth.sign_up({"email": email, "password": password, "options": options})
 
     def sign_in(self, email: str, password: str):
         with self._client() as client:

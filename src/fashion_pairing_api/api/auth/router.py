@@ -51,23 +51,34 @@ def _run_auth(operation: str, credentials: AuthCredentials) -> AuthResponse:
     service = _auth_service()
     try:
         if operation == "signup":
-            result = service.sign_up(credentials.email, credentials.password.get_secret_value())
+            frontend_origin = os.getenv("FRONTEND_ORIGIN", "http://localhost:5173").rstrip("/")
+            result = service.sign_up(
+                credentials.email,
+                credentials.password.get_secret_value(),
+                f"{frontend_origin}/auth/confirmed",
+            )
         else:
             result = service.sign_in(credentials.email, credentials.password.get_secret_value())
         return _response(result)
     except AuthRetryableError as error:
         logger.warning("Supabase Auth temporarily unavailable (%s)", type(error).__name__)
-        raise HTTPException(status_code=503, detail="Authentication service is temporarily unavailable.") from error
+        raise HTTPException(
+            status_code=503, detail="Authentication service is temporarily unavailable."
+        ) from error
     except AuthError as error:
         logger.info("Supabase %s rejected (%s)", operation, type(error).__name__)
         status_code = 400 if operation == "signup" else 401
-        detail = "Could not create account." if operation == "signup" else "Invalid email or password."
+        detail = (
+            "Could not create account." if operation == "signup" else "Invalid email or password."
+        )
         raise HTTPException(status_code=status_code, detail=detail) from error
     except HTTPException:
         raise
     except Exception as error:
         logger.error("Unexpected Supabase %s error (%s)", operation, type(error).__name__)
-        raise HTTPException(status_code=503, detail="Authentication service is temporarily unavailable.") from error
+        raise HTTPException(
+            status_code=503, detail="Authentication service is temporarily unavailable."
+        ) from error
 
 
 @router.post("/signup", response_model=AuthResponse, status_code=201)
