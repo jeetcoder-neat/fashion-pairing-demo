@@ -13,7 +13,9 @@ python -m pip install -e '.[dev]'
 uvicorn fashion_pairing_api.app:app --reload --app-dir src
 ```
 
-Before starting the API, add your key to the local `.env` file (`GEMINI_API_KEY=...`). The app loads it on startup. `.env` is ignored by Git; `.env.example` shows the expected variables.
+Before starting the API, add your keys to the local `.env` file. The app loads Gemini settings on startup; Supabase values are placeholders for the planned wardrobe persistence integration. `.env` is ignored by Git; `.env.example` shows the expected variables.
+
+For Supabase, set `SUPABASE_URL` and a server-side `SUPABASE_SECRET_KEY` (`sb_secret_...`). Keep the secret key in the backend only. The current API does not yet connect to Supabase.
 
 Open `http://127.0.0.1:8000/docs` to try `POST /match` and `POST /recommend`.
 
