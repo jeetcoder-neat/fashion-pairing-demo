@@ -20,7 +20,7 @@ from fashion_pairing_api.image_generation import CloudflareOutfitImageGenerator
 from fashion_pairing_api.models.items import Bottom, Top
 from fashion_pairing_api.repositories.garments import GarmentInUseError, GarmentRepository
 from fashion_pairing_api.repositories.outfits import OutfitRepository
-from fashion_pairing_api.settings import GEMINI_TIMEOUT_SECONDS
+from fashion_pairing_api.settings import DAILY_IMAGE_GENERATION_LIMIT, GEMINI_TIMEOUT_SECONDS
 from supabase import Client
 
 logger = logging.getLogger(__name__)
@@ -123,7 +123,8 @@ def review_pairing(
         reset = datetime.fromisoformat(reservation["resets_at"].replace("Z", "+00:00"))
         utc_reset = reset.astimezone(timezone.utc).strftime("%-I:%M %p UTC")
         result.image_message = (
-            f"Today's limit of 2 outfit images is used. Image generation resets at {utc_reset}."
+            f"Today's limit of {DAILY_IMAGE_GENERATION_LIMIT} outfit images is used. "
+            f"Image generation resets at {utc_reset}."
         )
         return result
 

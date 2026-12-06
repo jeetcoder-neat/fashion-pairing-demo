@@ -3,6 +3,7 @@
 import os
 
 GEMINI_TIMEOUT_SECONDS = 300
+DAILY_IMAGE_GENERATION_LIMIT = 5
 
 
 def outfit_image_generation_enabled() -> bool:
