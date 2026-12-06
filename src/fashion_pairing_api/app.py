@@ -1,16 +1,16 @@
 """Single-endpoint FastAPI service backed by Gemini structured output."""
 
 import os
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from google import genai
 from google.genai import errors, types
 from pydantic import BaseModel, Field, ValidationError
 
-app = FastAPI(title="Fashion Pairing API", version="0.2.0")
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
 
@@ -39,10 +39,24 @@ class MatchResponse(BaseModel):
     explanation: str = Field(min_length=1, max_length=400)
 
 
-@app.post("/match", response_model=MatchResponse)
-def match_items(request: MatchRequest) -> MatchResponse:
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key:
+    app.state.gemini_client = genai.Client(api_key=api_key) if api_key else None
+    try:
+        yield
+    finally:
+        if app.state.gemini_client is not None:
+            app.state.gemini_client.close()
+
+
+app = FastAPI(title="Fashion Pairing API", version="0.2.0", lifespan=lifespan)
+
+
+@app.post("/match", response_model=MatchResponse)
+def match_items(request: MatchRequest, http_request: Request) -> MatchResponse:
+    client = http_request.app.state.gemini_client
+    if client is None:
         raise HTTPException(status_code=503, detail="Set GEMINI_API_KEY to enable matching.")
 
     prompt = (
@@ -53,7 +67,7 @@ def match_items(request: MatchRequest) -> MatchResponse:
         f"Bottom: {request.bottom.model_dump_json()}"
     )
     try:
-        response = genai.Client(api_key=api_key).models.generate_content(
+        response = client.models.generate_content(
             model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
             contents=prompt,
             config=types.GenerateContentConfig(

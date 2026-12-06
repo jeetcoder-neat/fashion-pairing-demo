@@ -8,8 +8,6 @@ from fastapi.testclient import TestClient
 import fashion_pairing_api.app as api
 from fashion_pairing_api.app import app
 
-client = TestClient(app)
-
 PAIR = {
     "top": {"category": "top", "color": "white", "pattern": "solid", "formality": "casual"},
     "bottom": {"category": "bottom", "color": "blue", "pattern": "denim_wash", "formality": "casual"},
@@ -23,28 +21,49 @@ def test_match_returns_structured_gemini_result(monkeypatch):
         def generate_content(self, **kwargs):
             assert "Top:" in kwargs["contents"]
             assert kwargs["config"].temperature == 0
+            assert not fake_client.closed
             return SimpleNamespace(
                 text=json.dumps({"score": 86, "verdict": "good", "explanation": "The casual pieces coordinate."})
             )
 
     class FakeClient:
+        closed = False
+
         def __init__(self, api_key):
             assert api_key == "test-key"
             self.models = FakeModels()
 
-    monkeypatch.setattr(api.genai, "Client", FakeClient)
+        def close(self):
+            self.closed = True
 
-    response = client.post("/match", json=PAIR)
+    fake_client = None
+    client_creation_count = 0
 
-    assert response.status_code == 200
-    assert response.json()["score"] == 86
-    assert response.json()["verdict"] == "good"
+    def create_client(api_key):
+        nonlocal fake_client, client_creation_count
+        fake_client = FakeClient(api_key)
+        client_creation_count += 1
+        return fake_client
+
+    monkeypatch.setattr(api.genai, "Client", create_client)
+
+    with TestClient(app) as client:
+        response = client.post("/match", json=PAIR)
+
+        assert response.status_code == 200
+        assert response.json()["score"] == 86
+        assert response.json()["verdict"] == "good"
+        assert client.post("/match", json=PAIR).status_code == 200
+        assert client_creation_count == 1
+
+    assert fake_client.closed
 
 
 def test_match_requires_gemini_key(monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
 
-    response = client.post("/match", json=PAIR)
+    with TestClient(app) as client:
+        response = client.post("/match", json=PAIR)
 
     assert response.status_code == 503
     assert "GEMINI_API_KEY" in response.json()["detail"]
@@ -53,6 +72,7 @@ def test_match_requires_gemini_key(monkeypatch):
 def test_match_rejects_wrong_categories_before_calling_gemini():
     invalid_pair = {**PAIR, "bottom": {**PAIR["bottom"], "category": "top"}}
 
-    response = client.post("/match", json=invalid_pair)
+    with TestClient(app) as client:
+        response = client.post("/match", json=invalid_pair)
 
     assert response.status_code == 422

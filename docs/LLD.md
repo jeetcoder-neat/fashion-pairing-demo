@@ -16,7 +16,7 @@ The response contains `score` (`0–100`), `verdict` (`good`, `okay`, or `poor`)
 HTTP request → Pydantic validation → Gemini structured-output request → response validation → HTTP response
 ```
 
-The endpoint calls Gemini once per request. The model and key are configured with `GEMINI_MODEL` and `GEMINI_API_KEY`. No catalog, database, image processing, frontend, heuristic fallback, or user authentication is part of this local MVP.
+The endpoint reuses one Gemini SDK client created during FastAPI startup and closed during shutdown. It calls Gemini once per request. The model and key are configured with `GEMINI_MODEL` and `GEMINI_API_KEY`. No catalog, database, image processing, frontend, heuristic fallback, or user authentication is part of this local MVP.
 
 ## KISS / SRP
 
