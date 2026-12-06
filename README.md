@@ -10,9 +10,10 @@ Requires Python 3.11 or newer and a Gemini API key.
 python3 -m venv .venv
 source .venv/bin/activate       # Windows: .venv\Scripts\Activate.ps1
 python -m pip install -e '.[dev]'
-export GEMINI_API_KEY="your-key"
 uvicorn fashion_pairing_api.app:app --reload --app-dir src
 ```
+
+Before starting the API, add your key to the local `.env` file (`GEMINI_API_KEY=...`). The app loads it on startup. `.env` is ignored by Git; `.env.example` shows the expected variables.
 
 Open `http://127.0.0.1:8000/docs` to try `POST /match`.
 
