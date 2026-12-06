@@ -34,4 +34,6 @@ Set `GEMINI_MODEL` to override the default model (`gemini-2.5-flash`). Missing c
 
 API routes and feature-specific schemas are organized under `src/fashion_pairing_api/api/pair/` and `src/fashion_pairing_api/api/recommend/`. Shared garment metadata is in `models/items.py`.
 
+Persistence-neutral wardrobe domain classes are in `src/fashion_pairing_api/domain/wardrobe/`. `Wardrobe.add_outfit()` uses `GarmentValidator` to require at least one shirt and one pair of pants per saved outfit. These classes are groundwork only; wardrobe endpoints and database storage are not part of the current API.
+
 `assets/` contains licensed sample images from the earlier visual exploration; the API does not use them. See [asset credits](assets/README.md).

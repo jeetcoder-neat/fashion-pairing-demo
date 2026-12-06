@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+Added persistence-neutral wardrobe domain models and a garment validator requiring at least one shirt and one pair of pants in every saved outfit.
+
 ## 0.4.0 — 2026-12-06
 
 Organized pair and recommendation endpoints into separate API packages with dedicated routers and Pydantic contracts. Shared item metadata and Gemini plumbing remain centralized.
