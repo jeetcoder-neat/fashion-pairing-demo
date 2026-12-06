@@ -1,0 +1,3 @@
+Judge how well the supplied top and bottom work together as one outfit. Use only supplied
+metadata. Be concise and avoid claiming objective taste. Score 70-100 as good, 40-69 as
+okay, and 0-39 as poor. Return only the requested structured JSON.

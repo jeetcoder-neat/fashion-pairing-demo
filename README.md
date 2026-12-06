@@ -1,6 +1,6 @@
 # Fashion Pairing API
 
-A small local API that asks Gemini to judge a top-bottom pair from item metadata. It has one endpoint and no catalog, database, frontend, or fallback heuristic.
+A small local API that uses Gemini structured output for two metadata-based tasks: judge a top-bottom pair, or recommend a complementary item for one garment. It has no catalog, database, frontend, or fallback heuristic.
 
 ## Run locally
 
@@ -15,7 +15,7 @@ uvicorn fashion_pairing_api.app:app --reload --app-dir src
 
 Before starting the API, add your key to the local `.env` file (`GEMINI_API_KEY=...`). The app loads it on startup. `.env` is ignored by Git; `.env.example` shows the expected variables.
 
-Open `http://127.0.0.1:8000/docs` to try `POST /match`.
+Open `http://127.0.0.1:8000/docs` to try `POST /match` and `POST /recommend`.
 
 ## Request
 
@@ -29,5 +29,7 @@ Open `http://127.0.0.1:8000/docs` to try `POST /match`.
 Each metadata value can be `null` if unknown. The response contains a score from 0–100, a `good`/`okay`/`poor` verdict, and a short explanation.
 
 Set `GEMINI_MODEL` to override the default model (`gemini-2.5-flash`). Missing credentials return HTTP 503; Gemini or invalid model output returns HTTP 502. Request validation errors return HTTP 422.
+
+`POST /recommend` accepts an `item_x` with category `top` or `bottom` and returns a structured `item_y` in the opposite category, along with a short explanation. Pydantic contracts live in `src/fashion_pairing_api/schemas.py`; each operation's prompt is maintained under `src/fashion_pairing_api/prompts/`.
 
 `assets/` contains licensed sample images from the earlier visual exploration; the API does not use them. See [asset credits](assets/README.md).
