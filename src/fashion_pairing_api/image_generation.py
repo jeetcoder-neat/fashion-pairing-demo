@@ -34,7 +34,7 @@ class OutfitImageGenerator:
                 "image_size": "1K",
             },
         )
-        image = next((part for part in response.outputs or [] if part.type == "image"), None)
+        image = response.output_image
         if not image or not image.data:
             raise ValueError("Gemini did not return an image.")
         return image.data
