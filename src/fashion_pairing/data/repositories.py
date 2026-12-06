@@ -27,7 +27,7 @@ EXPECTED_CATALOG_COLUMNS = {
 EXPECTED_LABEL_COLUMNS = {"top_id", "bottom_id", "judgment"}
 
 
-def _read_csv(path: Path, expected_columns: set[str]) -> list[dict[str, str]]:
+def _read_csv(path: Path, expected_columns: set[str]) -> list[dict[str, str | None]]:
     try:
         with path.open(encoding="utf-8", newline="") as stream:
             reader = csv.DictReader(stream)
@@ -61,8 +61,13 @@ def _read_json(path: Path) -> Any:
         raise DataValidationError(str(path), ["file must be UTF-8 encoded"]) from exc
 
 
-def _optional_value(row: dict[str, str], column: str) -> str | None:
-    value = row[column].strip()
+def _cell_value(row: dict[str, str | None], column: str) -> str:
+    """Return a trimmed CSV cell; DictReader uses None for an omitted trailing cell."""
+    return (row.get(column) or "").strip()
+
+
+def _optional_value(row: dict[str, str | None], column: str) -> str | None:
+    value = _cell_value(row, column)
     return value or None
 
 
@@ -76,9 +81,9 @@ class CatalogRepository:
         items: list[CatalogItem] = []
         seen_ids: set[str] = set()
         for line_number, row in enumerate(rows, start=2):
-            item_id = row["item_id"].strip()
-            category = row["category"].strip()
-            name = row["display_name"].strip()
+            item_id = _cell_value(row, "item_id")
+            category = _cell_value(row, "category")
+            name = _cell_value(row, "display_name")
             prefix = f"row {line_number}"
             if not item_id:
                 issues.append(f"{prefix}: item_id is required")
@@ -117,7 +122,7 @@ class PairLabelRepository:
         labels: list[PairLabel] = []
         seen_pairs: set[tuple[str, str]] = set()
         for line_number, row in enumerate(rows, start=2):
-            top_id, bottom_id = row["top_id"].strip(), row["bottom_id"].strip()
+            top_id, bottom_id = _cell_value(row, "top_id"), _cell_value(row, "bottom_id")
             prefix = f"row {line_number}"
             pair = (top_id, bottom_id)
             if pair in seen_pairs:
@@ -134,10 +139,10 @@ class PairLabelRepository:
             elif bottom.category != "bottom":
                 issues.append(f"{prefix}: item '{bottom_id}' is not a bottom")
             try:
-                judgment = int(row["judgment"].strip())
+                judgment = int(_cell_value(row, "judgment"))
                 if judgment not in {0, 1, 2}:
                     raise ValueError
-            except ValueError:
+            except (TypeError, ValueError):
                 issues.append(f"{prefix}: judgment must be integer 0, 1, or 2")
                 continue
             if top is not None and top.category == "top" and bottom is not None and bottom.category == "bottom":
