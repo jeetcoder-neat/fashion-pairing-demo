@@ -24,7 +24,7 @@ Wardrobe endpoints require a valid Supabase Auth access token as `Authorization:
 - `GET /wardrobe/garments` — list the signed-in user's garments.
 - `POST /wardrobe/garments` — add a garment.
 - `DELETE /wardrobe/garments/{id}` — delete a garment; returns 409 while it is included in an outfit.
-- `POST /wardrobe/pairings/review` — review a saved shirt and pants pair with Gemini. Body: `{"shirt_id":"...","pants_id":"..."}`.
+- `POST /wardrobe/pairings/review` — review a saved shirt and pants pair with Gemini. Body: `{"shirt_id":"...","pants_id":"..."}`. Returns the pair score/verdict/explanation plus `suggested_outfit_name` for the editable save form.
 - `GET /wardrobe/outfits` — list saved outfits with their shirt and pants.
 - `POST /wardrobe/outfits` — explicitly save a reviewed pair. Body: `{"shirt_id":"...","pants_id":"...","name":"Monday"}`; `name` is optional and defaults to a deterministic garment description.
 
