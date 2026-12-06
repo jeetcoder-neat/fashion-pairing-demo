@@ -15,7 +15,7 @@ uvicorn fashion_pairing_api.app:app --reload --app-dir src
 
 Before starting the API, add your keys to the local `.env` file. `.env` is ignored by Git; `.env.example` shows the expected variables.
 
-For Supabase, set `SUPABASE_URL` (or `SUPABASE_PROJECT_ID`), `SUPABASE_PUBLISHABLE_KEY`, and a server-side `SUPABASE_SECRET_KEY` (`sb_secret_...`). Keep the secret key in the backend only. Apply the SQL migration in `supabase/migrations/` to your Supabase project before using the wardrobe endpoints.
+For Supabase, set `SUPABASE_URL` (or `SUPABASE_PROJECT_ID`), `SUPABASE_PUBLISHABLE_KEY`, and a server-side `SUPABASE_SECRET_KEY` (`sb_secret_...`). Keep the secret key in the backend only. Apply all SQL migrations in `supabase/migrations/` to your Supabase project before using the wardrobe endpoints. Set `FRONTEND_ORIGIN` to your frontend URL when it differs from `http://localhost:5173`.
 
 Open `http://127.0.0.1:8000/docs` to try `POST /match` and `POST /recommend`.
 
@@ -24,8 +24,11 @@ Wardrobe endpoints require a valid Supabase Auth access token as `Authorization:
 - `GET /wardrobe/garments` — list the signed-in user's garments.
 - `POST /wardrobe/garments` — add a garment.
 - `DELETE /wardrobe/garments/{id}` — delete a garment; returns 409 while it is included in an outfit.
+- `POST /wardrobe/pairings/review` — review a saved shirt and pants pair with Gemini. Body: `{"shirt_id":"...","pants_id":"..."}`.
+- `GET /wardrobe/outfits` — list saved outfits with their shirt and pants.
+- `POST /wardrobe/outfits` — explicitly save a reviewed pair. Body: `{"shirt_id":"...","pants_id":"...","name":"Monday"}`; `name` is optional and defaults to a deterministic garment description.
 
-Create an account with `POST /auth/signup`, then sign in with `POST /auth/login`. Both accept `{"email":"...","password":"..."}`. Login returns an access token; signup also returns a session when email confirmation is disabled. When confirmation is enabled, confirm the email and then log in. Send the access token as a Bearer token to the wardrobe routes. The API never accepts a client-supplied user ID.
+Create an account with `POST /auth/signup`, then sign in with `POST /auth/login`. Both accept `{"email":"...","password":"..."}`. Login returns an access token; signup also returns a session when email confirmation is disabled. When confirmation is enabled, the email link redirects to `{FRONTEND_ORIGIN}/auth/confirmed`; confirm the email and then log in. Send the access token as a Bearer token to the wardrobe routes. The API never accepts a client-supplied user ID.
 
 Example add-garment body: `{"garment_type":"shirt","color":"white","pattern":"solid","formality":"casual"}`.
 
@@ -46,6 +49,6 @@ Set `GEMINI_MODEL` to override the default model (`gemini-2.5-flash`). Missing c
 
 API routes and feature-specific schemas are organized under `src/fashion_pairing_api/api/pair/` and `src/fashion_pairing_api/api/recommend/`. Shared garment metadata is in `models/items.py`.
 
-Persistence-neutral wardrobe domain classes are in `src/fashion_pairing_api/domain/wardrobe/`. `Wardrobe.add_outfit()` uses `GarmentValidator` to require at least one shirt and one pair of pants per saved outfit. These classes are groundwork only; wardrobe endpoints and database storage are not part of the current API.
+Persistence-neutral wardrobe domain classes are in `src/fashion_pairing_api/domain/wardrobe/`. Saved outfit creation uses `GarmentValidator` and a database function to atomically persist the outfit and its garment links.
 
 `assets/` contains licensed sample images from the earlier visual exploration; the API does not use them. See [asset credits](assets/README.md).

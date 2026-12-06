@@ -48,6 +48,17 @@ class GarmentRepository:
         response = self._execute(query)
         return self._to_domain(response.data)
 
+    def get_for_user(self, user_id: str, garment_id: str) -> Garment | None:
+        query = (
+            self._client.table("garments")
+            .select("id, garment_type, color, pattern, formality, created_at")
+            .eq("user_id", user_id)
+            .eq("id", garment_id)
+            .maybe_single()
+        )
+        response = self._execute(query)
+        return self._to_domain(response.data) if response.data else None
+
     @staticmethod
     def _to_domain(row: dict) -> Garment:
         created_at = row.get("created_at")
