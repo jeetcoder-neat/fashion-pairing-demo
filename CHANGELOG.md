@@ -4,6 +4,8 @@
 
 Added authenticated Supabase-backed garment list, create, and delete endpoints, plus a wardrobe schema migration with ownership policies and restricted deletion for garments referenced by outfits.
 
+Added backend Supabase Auth signup and login endpoints that return access tokens for authenticated wardrobe calls. Added `SUPABASE_PROJECT_ID` configuration support.
+
 Added persistence-neutral wardrobe domain models and a garment validator requiring at least one shirt and one pair of pants in every saved outfit.
 
 ## 0.4.0 — 2026-12-06
