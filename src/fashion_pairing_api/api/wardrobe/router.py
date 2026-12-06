@@ -123,6 +123,18 @@ def save_outfit(
     return OutfitResponse.model_validate(row)
 
 
+@wardrobe_router.delete("/outfits/{outfit_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_outfit(
+    outfit_id: UUID,
+    user_id: Annotated[str, Depends(get_current_user_id)],
+    client: Annotated[Client, Depends(get_supabase)],
+) -> Response:
+    deleted = OutfitRepository(client).delete_for_user(user_id, str(outfit_id))
+    if not deleted:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Outfit not found.")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 def _default_outfit_name(shirt, pants) -> str:
     shirt_description = " ".join(value for value in (shirt.color, "shirt") if value)
     pants_description = " ".join(value for value in (pants.color, "pants") if value)

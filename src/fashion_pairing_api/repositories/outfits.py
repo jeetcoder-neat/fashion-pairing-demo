@@ -61,6 +61,16 @@ class OutfitRepository:
         outfit_id = response.data
         return next(row for row in self.list_for_user(user_id) if str(row["id"]) == str(outfit_id))
 
+    def delete_for_user(self, user_id: str, outfit_id: str) -> bool:
+        response = self._execute(
+            self._client.table("outfits")
+            .delete()
+            .eq("user_id", user_id)
+            .eq("id", outfit_id)
+            .select("id")
+        )
+        return bool(response.data)
+
     @staticmethod
     def _execute(query):
         try:
