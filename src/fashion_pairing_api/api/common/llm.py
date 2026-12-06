@@ -21,12 +21,12 @@ def get_fashion_llm(request: Request) -> FashionLLM:
     return llm
 
 
-def run_llm(operation: str, call: Callable[[], T]) -> T:
+def run_llm(operation: str, call: Callable[[], T], request_id: str = "-") -> T:
     try:
         return call()
     except errors.APIError as error:
-        logger.error("Gemini API failure code=%s: %s", error.code, error.message)
+        logger.error("Gemini API failure request_id=%s operation=%s code=%s: %s", request_id, operation, error.code, error.message)
         raise HTTPException(status_code=502, detail="Gemini request failed.") from error
     except ValidationError as error:
-        logger.warning("Gemini returned invalid %s data: %s", operation, error.errors(include_input=False))
+        logger.warning("Gemini returned invalid %s data request_id=%s: %s", operation, request_id, error.errors(include_input=False))
         raise HTTPException(status_code=502, detail=f"Gemini returned an invalid {operation} result.") from error
