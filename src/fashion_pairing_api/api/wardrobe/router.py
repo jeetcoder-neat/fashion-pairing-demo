@@ -7,9 +7,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
 from fashion_pairing_api.api.common.llm import get_fashion_llm, run_llm
 from fashion_pairing_api.api.common.supabase import get_current_user_id, get_supabase
-from fashion_pairing_api.api.pair.schemas import PairResponse
 from fashion_pairing_api.api.wardrobe.outfits import OutfitCreate, OutfitResponse
-from fashion_pairing_api.api.wardrobe.pairings import PairingReviewRequest
+from fashion_pairing_api.api.wardrobe.pairings import PairingReviewRequest, PairingReviewResponse
 from fashion_pairing_api.api.wardrobe.schemas import GarmentCreate, GarmentResponse
 from fashion_pairing_api.domain.wardrobe.models import Outfit
 from fashion_pairing_api.domain.wardrobe.types import GarmentType
@@ -60,13 +59,13 @@ def delete_garment(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@wardrobe_router.post("/pairings/review", response_model=PairResponse)
+@wardrobe_router.post("/pairings/review", response_model=PairingReviewResponse)
 def review_pairing(
     request: PairingReviewRequest,
     http_request: Request,
     user_id: Annotated[str, Depends(get_current_user_id)],
     client: Annotated[Client, Depends(get_supabase)],
-) -> PairResponse:
+) -> PairingReviewResponse:
     garments = GarmentRepository(client)
     shirt = garments.get_for_user(user_id, str(request.shirt_id))
     pants = garments.get_for_user(user_id, str(request.pants_id))
@@ -79,7 +78,10 @@ def review_pairing(
     bottom = Bottom(
         category="bottom", color=pants.color, pattern=pants.pattern, formality=pants.formality
     )
-    return run_llm("match", lambda: llm.match(top, bottom))
+    pairing = run_llm("match", lambda: llm.match(top, bottom))
+    return PairingReviewResponse(
+        **pairing.model_dump(), suggested_outfit_name=_default_outfit_name(shirt, pants)
+    )
 
 
 @wardrobe_router.get("/outfits", response_model=list[OutfitResponse])
