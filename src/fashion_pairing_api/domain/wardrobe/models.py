@@ -1,6 +1,7 @@
 """Persistence-neutral wardrobe entities."""
 
 from dataclasses import dataclass
+from datetime import datetime
 
 from fashion_pairing_api.domain.wardrobe.types import GarmentType
 from fashion_pairing_api.domain.wardrobe.validators import GarmentValidator
@@ -13,6 +14,7 @@ class Garment:
     color: str | None = None
     pattern: str | None = None
     formality: str | None = None
+    created_at: datetime | None = None
 
     def __post_init__(self):
         if not self.garment_id.strip():
