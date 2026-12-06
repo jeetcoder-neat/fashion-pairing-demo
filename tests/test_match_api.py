@@ -103,3 +103,70 @@ def test_gemini_api_failure_is_logged_without_exposing_key(monkeypatch, caplog):
     assert response.status_code == 502
     assert "Gemini API failure code=429: quota exceeded" in caplog.text
     assert api_key not in caplog.text
+
+
+def test_recommend_returns_opposite_category(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+
+    class FakeModels:
+        def generate_content(self, **kwargs):
+            assert "opposite category" in kwargs["contents"]
+            assert kwargs["config"].response_mime_type == "application/json"
+            return SimpleNamespace(text=json.dumps({
+                "item_y": {
+                    "category": "bottom", "color": "black", "pattern": "solid",
+                    "formality": "casual",
+                },
+                "explanation": "Black trousers balance the light casual top.",
+            }))
+
+    class FakeClient:
+        def __init__(self, api_key):
+            self.models = FakeModels()
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(api.genai, "Client", FakeClient)
+
+    with TestClient(app) as client:
+        response = client.post("/recommend", json={"item_x": PAIR["top"]})
+
+    assert response.status_code == 200
+    assert response.json()["item_y"]["category"] == "bottom"
+    assert response.json()["explanation"]
+
+
+def test_recommend_rejects_same_category_from_gemini(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+
+    class FakeModels:
+        def generate_content(self, **kwargs):
+            return SimpleNamespace(text=json.dumps({
+                "item_y": {
+                    "category": "top", "color": "black", "pattern": "solid",
+                    "formality": "casual",
+                },
+                "explanation": "Another top.",
+            }))
+
+    class FakeClient:
+        def __init__(self, api_key):
+            self.models = FakeModels()
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(api.genai, "Client", FakeClient)
+
+    with TestClient(app) as client:
+        response = client.post("/recommend", json={"item_x": PAIR["top"]})
+
+    assert response.status_code == 502
+    assert response.json()["detail"] == "Gemini returned an invalid recommendation."
+
+
+def test_recommend_requires_one_supported_item():
+    response = TestClient(app).post("/recommend", json={"item_x": {"category": "dress"}})
+
+    assert response.status_code == 422

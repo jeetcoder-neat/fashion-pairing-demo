@@ -1,0 +1,4 @@
+Recommend one complementary garment for the supplied item. Return the opposite category:
+if Item X is a top, Item Y must be a bottom; if Item X is a bottom, Item Y must be a top.
+Use only the supplied metadata as context. Keep the explanation concise and avoid claiming
+objective taste. Return only the requested structured JSON.
