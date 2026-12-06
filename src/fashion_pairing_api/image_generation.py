@@ -6,6 +6,7 @@ from pathlib import Path
 from google import genai
 
 from fashion_pairing_api.domain.wardrobe.models import Garment
+from fashion_pairing_api.settings import GEMINI_TIMEOUT_SECONDS
 
 PROMPT = Path(__file__).with_name("prompts") / "outfit_preview.txt"
 
@@ -14,7 +15,10 @@ class OutfitImageGenerator:
     def __init__(self, client: genai.Client):
         self._client = client
 
-    def generate(self, shirt: Garment, pants: Garment, mannequin: str) -> str:
+    def generate(
+        self, shirt: Garment, pants: Garment, mannequin: str,
+        timeout_seconds: float = GEMINI_TIMEOUT_SECONDS,
+    ) -> str:
         prompt = PROMPT.read_text().format(
             shirt_color=shirt.color or "unspecified color",
             shirt_pattern=shirt.pattern or "solid",
@@ -33,6 +37,7 @@ class OutfitImageGenerator:
                 "aspect_ratio": "1:1",
                 "image_size": "1K",
             },
+            timeout=timeout_seconds,
         )
         image = response.output_image
         if not image or not image.data:
