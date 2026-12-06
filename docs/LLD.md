@@ -68,3 +68,7 @@ classDiagram
 `GET /wardrobe/garments`, `POST /wardrobe/garments`, and `DELETE /wardrobe/garments/{id}` provide list, add, and delete operations. Every route requires a Supabase Auth access token. `get_current_user_id` validates the token with Supabase Auth, and `GarmentRepository` scopes every query by that verified user ID and maps database rows to the domain `Garment`. A garment in use returns HTTP 409; an unknown or other user's garment returns 404.
 
 Row Level Security is enabled for all three tables. The backend uses the Supabase secret key, which bypasses RLS, so ownership filtering is also enforced in the repository. Never trust a client-supplied `user_id`. Outfit composition remains validated by `GarmentValidator` in the domain layer; a saved outfit needs at least one shirt and pants. Outfit CRUD endpoints are not implemented yet.
+
+## Signup and login
+
+`POST /auth/signup` and `POST /auth/login` accept email and password and delegate identity management to Supabase Auth through the publishable key. The API returns the user ID and, when available, an access/refresh token pair. If email confirmation is enabled, signup returns `email_confirmation_required=true` without a session; the user confirms their email and then logs in. Wardrobe routes verify access tokens with Supabase Auth before deriving ownership. Passwords are forwarded to Supabase Auth and are never stored by this service. `SUPABASE_PROJECT_ID` can be used to derive the project URL when `SUPABASE_URL` is absent.

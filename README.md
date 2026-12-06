@@ -15,7 +15,7 @@ uvicorn fashion_pairing_api.app:app --reload --app-dir src
 
 Before starting the API, add your keys to the local `.env` file. `.env` is ignored by Git; `.env.example` shows the expected variables.
 
-For Supabase, set `SUPABASE_URL` and a server-side `SUPABASE_SECRET_KEY` (`sb_secret_...`). Keep the secret key in the backend only. Apply the SQL migration in `supabase/migrations/` to your Supabase project before using the wardrobe endpoints.
+For Supabase, set `SUPABASE_URL` (or `SUPABASE_PROJECT_ID`), `SUPABASE_PUBLISHABLE_KEY`, and a server-side `SUPABASE_SECRET_KEY` (`sb_secret_...`). Keep the secret key in the backend only. Apply the SQL migration in `supabase/migrations/` to your Supabase project before using the wardrobe endpoints.
 
 Open `http://127.0.0.1:8000/docs` to try `POST /match` and `POST /recommend`.
 
@@ -25,7 +25,9 @@ Wardrobe endpoints require a valid Supabase Auth access token as `Authorization:
 - `POST /wardrobe/garments` — add a garment.
 - `DELETE /wardrobe/garments/{id}` — delete a garment; returns 409 while it is included in an outfit.
 
-Example add request body: `{"garment_type":"shirt","color":"white","pattern":"solid","formality":"casual"}`. Get the bearer token from a Supabase Auth session; the API does not accept a client-supplied user ID.
+Create an account with `POST /auth/signup`, then sign in with `POST /auth/login`. Both accept `{"email":"...","password":"..."}`. Login returns an access token; signup also returns a session when email confirmation is disabled. When confirmation is enabled, confirm the email and then log in. Send the access token as a Bearer token to the wardrobe routes. The API never accepts a client-supplied user ID.
+
+Example add-garment body: `{"garment_type":"shirt","color":"white","pattern":"solid","formality":"casual"}`.
 
 ## Request
 
