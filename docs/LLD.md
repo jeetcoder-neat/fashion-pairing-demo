@@ -18,7 +18,7 @@ The response contains `score` (`0–100`), `verdict` (`good`, `okay`, or `poor`)
 HTTP request → Pydantic validation → operation-specific LLM method and prompt → Gemini structured output → response validation → HTTP response
 ```
 
-The endpoint reuses one Gemini SDK client created during FastAPI startup and closed during shutdown. It calls Gemini once per request. The model and key are configured with `GEMINI_MODEL` and `GEMINI_API_KEY`. No catalog, database, image processing, frontend, heuristic fallback, or user authentication is part of this local MVP.
+The app reuses one Gemini SDK client created during FastAPI startup and closed during shutdown. The model and key are configured with `GEMINI_MODEL` and `GEMINI_API_KEY`.
 
 ## KISS / SRP
 
@@ -61,4 +61,10 @@ classDiagram
     Wardrobe ..> GarmentValidator : validates before add
 ```
 
-The domain classes are implemented under `domain/wardrobe/`. They do not add wardrobe HTTP endpoints or durable storage yet. When persistence is introduced, a `WardrobeRepository` can store garments and outfits and map database rows to these domain objects; route request/response DTOs should remain in the relevant API package. User authentication and ownership checks will be required before exposing wardrobe operations over HTTP.
+## Supabase wardrobe storage and API
+
+`supabase/migrations/202612060001_wardrobe.sql` creates three tables: `garments`, `outfits`, and the many-to-many join table `outfit_garments`. `user_id` references Supabase Auth's `auth.users`; the app does not store passwords or duplicate login records. Composite foreign keys ensure an outfit can only contain a garment owned by the same user. Deleting an outfit cascades to its join rows; deleting a referenced garment is restricted by the database.
+
+`GET /wardrobe/garments`, `POST /wardrobe/garments`, and `DELETE /wardrobe/garments/{id}` provide list, add, and delete operations. Every route requires a Supabase Auth access token. `get_current_user_id` validates the token with Supabase Auth, and `GarmentRepository` scopes every query by that verified user ID and maps database rows to the domain `Garment`. A garment in use returns HTTP 409; an unknown or other user's garment returns 404.
+
+Row Level Security is enabled for all three tables. The backend uses the Supabase secret key, which bypasses RLS, so ownership filtering is also enforced in the repository. Never trust a client-supplied `user_id`. Outfit composition remains validated by `GarmentValidator` in the domain layer; a saved outfit needs at least one shirt and pants. Outfit CRUD endpoints are not implemented yet.

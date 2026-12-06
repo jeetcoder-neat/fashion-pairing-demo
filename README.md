@@ -1,6 +1,6 @@
 # Fashion Pairing API
 
-A small local API that uses Gemini structured output for two metadata-based tasks: judge a top-bottom pair, or recommend a complementary item for one garment. It has no catalog, database, frontend, or fallback heuristic.
+A small local API that uses Gemini structured output for pair judgment and complementary item recommendations, plus authenticated Supabase-backed wardrobe garment management.
 
 ## Run locally
 
@@ -13,11 +13,19 @@ python -m pip install -e '.[dev]'
 uvicorn fashion_pairing_api.app:app --reload --app-dir src
 ```
 
-Before starting the API, add your keys to the local `.env` file. The app loads Gemini settings on startup; Supabase values are placeholders for the planned wardrobe persistence integration. `.env` is ignored by Git; `.env.example` shows the expected variables.
+Before starting the API, add your keys to the local `.env` file. `.env` is ignored by Git; `.env.example` shows the expected variables.
 
-For Supabase, set `SUPABASE_URL` and a server-side `SUPABASE_SECRET_KEY` (`sb_secret_...`). Keep the secret key in the backend only. The current API does not yet connect to Supabase.
+For Supabase, set `SUPABASE_URL` and a server-side `SUPABASE_SECRET_KEY` (`sb_secret_...`). Keep the secret key in the backend only. Apply the SQL migration in `supabase/migrations/` to your Supabase project before using the wardrobe endpoints.
 
 Open `http://127.0.0.1:8000/docs` to try `POST /match` and `POST /recommend`.
+
+Wardrobe endpoints require a valid Supabase Auth access token as `Authorization: Bearer <access-token>`:
+
+- `GET /wardrobe/garments` — list the signed-in user's garments.
+- `POST /wardrobe/garments` — add a garment.
+- `DELETE /wardrobe/garments/{id}` — delete a garment; returns 409 while it is included in an outfit.
+
+Example add request body: `{"garment_type":"shirt","color":"white","pattern":"solid","formality":"casual"}`. Get the bearer token from a Supabase Auth session; the API does not accept a client-supplied user ID.
 
 ## Request
 
