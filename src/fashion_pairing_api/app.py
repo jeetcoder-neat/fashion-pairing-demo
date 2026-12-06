@@ -21,7 +21,11 @@ from fashion_pairing_api.api.wardrobe.router import router as wardrobe_router
 from fashion_pairing_api.api.wardrobe.router import wardrobe_router as wardrobe_api_router
 from fashion_pairing_api.llm import FashionLLM
 from fashion_pairing_api.image_generation import OutfitImageGenerator
-from fashion_pairing_api.settings import GEMINI_TIMEOUT_SECONDS, supabase_url as get_supabase_url
+from fashion_pairing_api.settings import (
+    GEMINI_TIMEOUT_SECONDS,
+    outfit_image_generation_enabled,
+    supabase_url as get_supabase_url,
+)
 from supabase import create_client
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
@@ -33,6 +37,7 @@ logging.basicConfig(
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    image_generation_enabled = outfit_image_generation_enabled()
     api_key = os.getenv("GEMINI_API_KEY")
     client = (
         genai.Client(
@@ -43,7 +48,12 @@ async def lifespan(app: FastAPI):
         else None
     )
     app.state.fashion_llm = FashionLLM(client) if client else None
-    app.state.outfit_image_generator = OutfitImageGenerator(client) if client else None
+    app.state.outfit_image_generation_enabled = image_generation_enabled
+    app.state.outfit_image_generator = (
+        OutfitImageGenerator(client)
+        if client and image_generation_enabled
+        else None
+    )
     supabase_url = get_supabase_url()
     supabase_key = os.getenv("SUPABASE_SECRET_KEY")
     app.state.supabase = (

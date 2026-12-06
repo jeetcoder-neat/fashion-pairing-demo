@@ -97,7 +97,11 @@ def review_pairing(
     )
     generator: OutfitImageGenerator | None = http_request.app.state.outfit_image_generator
     if generator is None:
-        result.image_message = "The pairing is ready, but image generation is unavailable."
+        result.image_message = (
+            "Image generation is disabled."
+            if not http_request.app.state.outfit_image_generation_enabled
+            else "The pairing is ready, but image generation is unavailable."
+        )
         return result
 
     remaining_seconds = deadline - monotonic()

@@ -5,6 +5,12 @@ import os
 GEMINI_TIMEOUT_SECONDS = 300
 
 
+def outfit_image_generation_enabled() -> bool:
+    return os.getenv("ENABLE_OUTFIT_IMAGE_GENERATION", "true").strip().lower() in {
+        "true", "1", "yes", "on"
+    }
+
+
 def supabase_url() -> str | None:
     url = os.getenv("SUPABASE_URL")
     project_id = os.getenv("SUPABASE_PROJECT_ID")
