@@ -8,7 +8,9 @@ from google import genai
 from google.genai import types
 from pydantic import BaseModel
 
-from fashion_pairing_api.schemas import ItemMetadata, MatchResponse, RecommendResponse
+from fashion_pairing_api.api.pair.schemas import PairResponse
+from fashion_pairing_api.api.recommend.schemas import RecommendResponse
+from fashion_pairing_api.models.items import ItemMetadata
 
 T = TypeVar("T", bound=BaseModel)
 PROMPT_DIR = Path(__file__).with_name("prompts")
@@ -18,9 +20,9 @@ class FashionLLM:
     def __init__(self, client: genai.Client):
         self._client = client
 
-    def match(self, top: ItemMetadata, bottom: ItemMetadata) -> MatchResponse:
+    def match(self, top: ItemMetadata, bottom: ItemMetadata) -> PairResponse:
         prompt = self._prompt("match.txt", f"Top: {top.model_dump_json()}\nBottom: {bottom.model_dump_json()}")
-        return self._generate(prompt, MatchResponse)
+        return self._generate(prompt, PairResponse)
 
     def recommend(self, item_x: ItemMetadata) -> RecommendResponse:
         prompt = self._prompt("recommend.txt", f"Item X: {item_x.model_dump_json()}")
