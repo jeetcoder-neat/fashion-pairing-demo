@@ -22,15 +22,15 @@ Open `http://127.0.0.1:8000/docs` to try `POST /match` and `POST /recommend`.
 Wardrobe endpoints require a valid Supabase Auth access token as `Authorization: Bearer <access-token>`:
 
 - `GET /wardrobe/garments` — list the signed-in user's garments.
-- `POST /wardrobe/garments` — generate a Gemini mannequin thumbnail and add a garment. Include `mannequin: "female"` or `"male"`; users can generate at most 2 images per UTC day. Images are stored in the private `garment-thumbnails` bucket and returned as one-day signed URLs.
+- `POST /wardrobe/garments` — add garment metadata. Garment cards use the app's simple local thumbnails.
 - `DELETE /wardrobe/garments/{id}` — delete a garment; returns 409 while it is included in an outfit.
-- `POST /wardrobe/pairings/review` — review a saved shirt and pants pair with Gemini. Body: `{"shirt_id":"...","pants_id":"..."}`. Returns the pair score/verdict/explanation plus `suggested_outfit_name` for the editable save form.
+- `POST /wardrobe/pairings/review` — review a saved shirt and pants pair with Gemini and generate an outfit preview on the selected standard mannequin. Body: `{"shirt_id":"...","pants_id":"...","mannequin":"female"}` (`female` or `male`). Returns the score/verdict/explanation, `suggested_outfit_name`, and a base64 `image_data` preview. Users can generate 2 outfit previews per UTC day; when that limit is reached, the score still returns with a user-facing `image_message`.
 - `GET /wardrobe/outfits` — list saved outfits with their shirt and pants.
 - `POST /wardrobe/outfits` — explicitly save a reviewed pair. Body: `{"shirt_id":"...","pants_id":"...","name":"Monday"}`; `name` is optional and defaults to a deterministic garment description.
 
 Create an account with `POST /auth/signup`, then sign in with `POST /auth/login`. Both accept `{"email":"...","password":"..."}`. Login returns an access token; signup also returns a session when email confirmation is disabled. When confirmation is enabled, the email link redirects to `{FRONTEND_ORIGIN}/auth/confirmed`; add that exact URL to Supabase Auth → URL Configuration → Redirect URLs, then confirm the email and log in. Send the access token as a Bearer token to the wardrobe routes. The API never accepts a client-supplied user ID.
 
-Example add-garment body: `{"garment_type":"shirt","color":"white","pattern":"solid","formality":"casual","mannequin":"female"}`.
+Example add-garment body: `{"garment_type":"shirt","color":"white","pattern":"solid","formality":"casual"}`.
 
 ## Request
 
@@ -43,7 +43,7 @@ Example add-garment body: `{"garment_type":"shirt","color":"white","pattern":"so
 
 Each metadata value can be `null` if unknown. The response contains a score from 0–100, a `good`/`okay`/`poor` verdict, and a short explanation.
 
-Set `GEMINI_MODEL` to override the default text model (`gemini-2.5-flash`) and `GEMINI_IMAGE_MODEL` to override the image model (`gemini-nano-banana-2.1`). Image prompts live in `src/fashion_pairing_api/prompts/garment_thumbnail.txt`. The per-user daily image quota is reserved atomically in Supabase; when reached, the API returns HTTP 429 with a reset-time message. Missing credentials return HTTP 503; Gemini failures return HTTP 502. Request validation errors return HTTP 422.
+Set `GEMINI_MODEL` to override the default text model (`gemini-2.5-flash`) and `GEMINI_IMAGE_MODEL` to override the image model (`gemini-nano-banana-2.1`). The outfit preview prompt lives in `src/fashion_pairing_api/prompts/outfit_preview.txt`. The per-user daily image quota is reserved atomically in Supabase. Image generation failures are logged and returned as `image_message` without losing the pairing score. Missing credentials return HTTP 503; text pairing failures return HTTP 502. Request validation errors return HTTP 422.
 
 `POST /recommend` accepts an `item_x` with category `top` or `bottom` and returns a structured `item_y` in the opposite category, along with a short explanation. Each operation's prompt is maintained under `src/fashion_pairing_api/prompts/`.
 
