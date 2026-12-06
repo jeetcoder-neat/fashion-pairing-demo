@@ -31,7 +31,7 @@ class GarmentRepository:
     def list_for_user(self, user_id: str) -> list[Garment]:
         query = (
             self._client.table("garments")
-            .select("id, garment_type, color, pattern, formality, created_at")
+            .select("id, garment_type, color, pattern, formality, image_path, mannequin, created_at")
             .eq("user_id", user_id)
             .order("created_at", desc=True)
         )
@@ -42,7 +42,7 @@ class GarmentRepository:
         query = (
             self._client.table("garments")
             .insert({"user_id": user_id, **values})
-            .select("id, garment_type, color, pattern, formality, created_at")
+            .select("id, garment_type, color, pattern, formality, image_path, mannequin, created_at")
             .single()
         )
         response = self._execute(query)
@@ -51,7 +51,7 @@ class GarmentRepository:
     def get_for_user(self, user_id: str, garment_id: str) -> Garment | None:
         query = (
             self._client.table("garments")
-            .select("id, garment_type, color, pattern, formality, created_at")
+            .select("id, garment_type, color, pattern, formality, image_path, mannequin, created_at")
             .eq("user_id", user_id)
             .eq("id", garment_id)
             .maybe_single()
@@ -68,6 +68,8 @@ class GarmentRepository:
             color=row.get("color"),
             pattern=row.get("pattern"),
             formality=row.get("formality"),
+            image_path=row.get("image_path"),
+            mannequin=row.get("mannequin"),
             created_at=datetime.fromisoformat(created_at) if created_at else None,
         )
 
@@ -86,3 +88,10 @@ class GarmentRepository:
                 raise GarmentInUseError from error
             raise
         return bool(response.data)
+
+    def image_path_for_user(self, user_id: str, garment_id: str) -> str | None:
+        response = self._execute(
+            self._client.table("garments").select("image_path").eq("user_id", user_id)
+            .eq("id", garment_id).maybe_single()
+        )
+        return response.data.get("image_path") if response.data else None
