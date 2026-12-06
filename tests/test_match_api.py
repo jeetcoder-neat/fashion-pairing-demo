@@ -76,3 +76,30 @@ def test_match_rejects_wrong_categories_before_calling_gemini():
         response = client.post("/match", json=invalid_pair)
 
     assert response.status_code == 422
+
+
+def test_gemini_api_failure_is_logged_without_exposing_key(monkeypatch, caplog):
+    from google.genai import errors
+
+    api_key = "test-secret-key"
+    monkeypatch.setenv("GEMINI_API_KEY", api_key)
+
+    class FakeModels:
+        def generate_content(self, **kwargs):
+            raise errors.APIError(429, {"error": {"message": "quota exceeded"}})
+
+    class FakeClient:
+        def __init__(self, api_key):
+            self.models = FakeModels()
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(api.genai, "Client", FakeClient)
+
+    with TestClient(app) as client:
+        response = client.post("/match", json=PAIR)
+
+    assert response.status_code == 502
+    assert "Gemini API failure code=429: quota exceeded" in caplog.text
+    assert api_key not in caplog.text

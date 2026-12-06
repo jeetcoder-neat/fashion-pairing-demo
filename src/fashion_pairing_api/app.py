@@ -1,5 +1,6 @@
 """Single-endpoint FastAPI service backed by Gemini structured output."""
 
+import logging
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -10,6 +11,8 @@ from fastapi import FastAPI, HTTPException, Request
 from google import genai
 from google.genai import errors, types
 from pydantic import BaseModel, Field, ValidationError
+
+logger = logging.getLogger(__name__)
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
@@ -78,6 +81,8 @@ def match_items(request: MatchRequest, http_request: Request) -> MatchResponse:
         )
         return MatchResponse.model_validate_json(response.text or "")
     except errors.APIError as error:
+        logger.error("Gemini API failure code=%s: %s", error.code, error.message)
         raise HTTPException(status_code=502, detail="Gemini matching request failed.") from error
     except ValidationError as error:
+        logger.warning("Gemini returned invalid match data: %s", error.errors(include_input=False))
         raise HTTPException(status_code=502, detail="Gemini returned an invalid match result.") from error
