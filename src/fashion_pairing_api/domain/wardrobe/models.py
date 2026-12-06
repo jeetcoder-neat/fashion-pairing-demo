@@ -14,6 +14,8 @@ class Garment:
     color: str | None = None
     pattern: str | None = None
     formality: str | None = None
+    image_path: str | None = None
+    mannequin: str | None = None
     created_at: datetime | None = None
 
     def __post_init__(self):
