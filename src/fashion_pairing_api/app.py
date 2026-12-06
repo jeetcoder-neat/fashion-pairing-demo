@@ -1,14 +1,17 @@
 """Single-endpoint FastAPI service backed by Gemini structured output."""
 
 import os
+from pathlib import Path
 from typing import Literal
 
+from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from google import genai
 from google.genai import errors, types
 from pydantic import BaseModel, Field, ValidationError
 
 app = FastAPI(title="Fashion Pairing API", version="0.2.0")
+load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
 
 class Top(BaseModel):
