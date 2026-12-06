@@ -2,6 +2,7 @@
 
 import logging
 from datetime import datetime, timezone
+from time import monotonic
 from typing import Annotated
 from uuid import UUID
 
@@ -20,6 +21,7 @@ from fashion_pairing_api.image_generation import OutfitImageGenerator
 from fashion_pairing_api.models.items import Bottom, Top
 from fashion_pairing_api.repositories.garments import GarmentInUseError, GarmentRepository
 from fashion_pairing_api.repositories.outfits import OutfitRepository
+from fashion_pairing_api.settings import GEMINI_TIMEOUT_SECONDS
 from supabase import Client
 
 logger = logging.getLogger(__name__)
@@ -87,6 +89,7 @@ def review_pairing(
     bottom = Bottom(
         category="bottom", color=pants.color, pattern=pants.pattern, formality=pants.formality
     )
+    deadline = monotonic() + GEMINI_TIMEOUT_SECONDS
     pairing = run_llm("match", lambda: llm.match(top, bottom))
     result = PairingReviewResponse(
         **pairing.model_dump(), suggested_outfit_name=_default_outfit_name(shirt, pants)
@@ -94,6 +97,11 @@ def review_pairing(
     generator: OutfitImageGenerator | None = http_request.app.state.outfit_image_generator
     if generator is None:
         result.image_message = "The pairing is ready, but image generation is unavailable."
+        return result
+
+    remaining_seconds = deadline - monotonic()
+    if remaining_seconds <= 0:
+        result.image_message = "The pairing is ready, but the five-minute review limit was reached."
         return result
 
     try:
@@ -113,8 +121,16 @@ def review_pairing(
         )
         return result
 
+    remaining_seconds = deadline - monotonic()
+    if remaining_seconds <= 0:
+        _release_image_quota(client, user_id)
+        result.image_message = "The pairing is ready, but the five-minute review limit was reached."
+        return result
+
     try:
-        result.image_data = generator.generate(shirt, pants, request.mannequin)
+        result.image_data = generator.generate(
+            shirt, pants, request.mannequin, timeout_seconds=remaining_seconds
+        )
     except genai_errors.APIError as error:
         logger.error("Gemini outfit image generation failed code=%s: %s", error.code, error.message)
         _release_image_quota(client, user_id)

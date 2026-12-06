@@ -2,6 +2,8 @@
 
 import os
 
+GEMINI_TIMEOUT_SECONDS = 300
+
 
 def supabase_url() -> str | None:
     url = os.getenv("SUPABASE_URL")
