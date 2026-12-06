@@ -28,7 +28,7 @@ Wardrobe endpoints require a valid Supabase Auth access token as `Authorization:
 - `GET /wardrobe/outfits` — list saved outfits with their shirt and pants.
 - `POST /wardrobe/outfits` — explicitly save a reviewed pair. Body: `{"shirt_id":"...","pants_id":"...","name":"Monday"}`; `name` is optional and defaults to a deterministic garment description.
 
-Create an account with `POST /auth/signup`, then sign in with `POST /auth/login`. Both accept `{"email":"...","password":"..."}`. Login returns an access token; signup also returns a session when email confirmation is disabled. When confirmation is enabled, the email link redirects to `{FRONTEND_ORIGIN}/auth/confirmed`; confirm the email and then log in. Send the access token as a Bearer token to the wardrobe routes. The API never accepts a client-supplied user ID.
+Create an account with `POST /auth/signup`, then sign in with `POST /auth/login`. Both accept `{"email":"...","password":"..."}`. Login returns an access token; signup also returns a session when email confirmation is disabled. When confirmation is enabled, the email link redirects to `{FRONTEND_ORIGIN}/auth/confirmed`; add that exact URL to Supabase Auth → URL Configuration → Redirect URLs, then confirm the email and log in. Send the access token as a Bearer token to the wardrobe routes. The API never accepts a client-supplied user ID.
 
 Example add-garment body: `{"garment_type":"shirt","color":"white","pattern":"solid","formality":"casual"}`.
 
