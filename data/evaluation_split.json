@@ -1,5 +1,0 @@
-{
-  "strategy": "group_by_top",
-  "tuning_top_ids": ["T001", "T002", "T003", "T004", "T005", "T006"],
-  "holdout_top_ids": ["T007", "T008"]
-}
