@@ -20,7 +20,7 @@ from fashion_pairing_api.api.recommend.router import router as recommend_router
 from fashion_pairing_api.api.wardrobe.router import router as wardrobe_router
 from fashion_pairing_api.api.wardrobe.router import wardrobe_router as wardrobe_api_router
 from fashion_pairing_api.llm import FashionLLM
-from fashion_pairing_api.image_generation import OutfitImageGenerator
+from fashion_pairing_api.image_generation import CloudflareOutfitImageGenerator
 from fashion_pairing_api.settings import (
     GEMINI_TIMEOUT_SECONDS,
     outfit_image_generation_enabled,
@@ -33,6 +33,7 @@ logging.basicConfig(
     level=os.getenv("LOG_LEVEL", "INFO").upper(),
     format="%(asctime)s %(levelname)s %(name)s %(message)s",
 )
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -49,9 +50,20 @@ async def lifespan(app: FastAPI):
     )
     app.state.fashion_llm = FashionLLM(client) if client else None
     app.state.outfit_image_generation_enabled = image_generation_enabled
+    cloudflare_account_id = os.getenv("CLOUDFLARE_ACCOUNT_ID")
+    cloudflare_api_token = os.getenv("CLOUDFLARE_API_TOKEN")
+    if image_generation_enabled and not (cloudflare_account_id and cloudflare_api_token):
+        logger.warning("Outfit image generation is enabled but Cloudflare credentials are missing")
     app.state.outfit_image_generator = (
-        OutfitImageGenerator(client)
-        if client and image_generation_enabled
+        CloudflareOutfitImageGenerator(
+            cloudflare_account_id,
+            cloudflare_api_token,
+            os.getenv(
+                "CLOUDFLARE_IMAGE_MODEL",
+                "@cf/black-forest-labs/flux-2-klein-4b",
+            ),
+        )
+        if image_generation_enabled and cloudflare_account_id and cloudflare_api_token
         else None
     )
     supabase_url = get_supabase_url()
