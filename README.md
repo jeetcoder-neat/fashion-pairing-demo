@@ -1,53 +1,32 @@
-# Fashion Pairing Demo
+# Fashion Pairing API
 
-A local fashion recommendation prototype that ranks catalog bottoms for a selected top. It demonstrates product framing, explainable metadata scoring, data validation, and offline ranking evaluation.
+A small local API that asks Gemini to judge a top-bottom pair from item metadata. It has one endpoint and no catalog, database, frontend, or fallback heuristic.
 
 ## Run locally
 
-Requires Python 3.11 or newer.
+Requires Python 3.11 or newer and a Gemini API key.
 
 ```bash
-git clone https://github.com/jeetcoder-neat/fashion-pairing-demo.git
-cd fashion-pairing-demo
-python -m venv .venv
-source .venv/bin/activate
-pip install -e .
-streamlit run src/app.py
+python3 -m venv .venv
+source .venv/bin/activate       # Windows: .venv\Scripts\Activate.ps1
+python -m pip install -e '.[dev]'
+export GEMINI_API_KEY="your-key"
+uvicorn fashion_pairing_api.app:app --reload --app-dir src
 ```
 
-On Windows PowerShell, activate the environment with `.venv\\Scripts\\Activate.ps1`.
+Open `http://127.0.0.1:8000/docs` to try `POST /match`.
 
-## Demo walkthrough
+## Request
 
-1. Open **Pair outfits**, select a top, and compare the ranked bottoms.
-2. Expand each result mentally through its color, pattern, and formality explanations; note compatibility and metadata coverage.
-3. Open **Evaluation** to inspect mean NDCG@5, held-out top/pair counts, and per-top scores.
-4. Explain that the evaluation uses a tiny synthetic dataset and illustrates the measurement flow, not market performance.
-
-## Architecture
-
-```text
-Streamlit UI → PairingUseCase → PairScorer
-      │              ↑
-      └── local data repositories (CSV/JSON)
-                     │
-Evaluation tab → EvaluationUseCase → NDCG@5
+```json
+{
+  "top": {"category": "top", "color": "white", "pattern": "solid", "formality": "casual"},
+  "bottom": {"category": "bottom", "color": "blue", "pattern": "denim_wash", "formality": "casual"}
+}
 ```
 
-The UI handles presentation; use cases coordinate workflows; repositories validate local data; the scorer is deterministic and has no UI or I/O dependency. See [LLD](docs/LLD.md) and [data contract](docs/data-contract.md).
+Each metadata value can be `null` if unknown. The response contains a score from 0–100, a `good`/`okay`/`poor` verdict, and a short explanation.
 
-## Data and model limitations
+Set `GEMINI_MODEL` to override the default model (`gemini-2.5-flash`). Missing credentials return HTTP 503; Gemini or invalid model output returns HTTP 502. Request validation errors return HTTP 422.
 
-- Catalog items and compatibility labels are synthetic, hand-curated examples.
-- Color, pattern, and formality compatibility are heuristic lookup rules with equal initial weights.
-- The small holdout is grouped by top, but its scores are too noisy to generalize to shoppers or a market.
-- Compatibility is subjective. A score is a ranking aid, not an objective style judgment.
-- No user data, image embeddings, learned ranking model, trend feed, or cloud service is used.
-
-See [the demo guide](docs/demo-guide.md) for a reviewer walkthrough and extension ideas.
-
-## Project plan
-
-The MVP implementation milestones are complete. See [milestones](docs/MILESTONES.md) for the sequence and [LLD](docs/LLD.md) for component contracts. Image embeddings and learned weights are possible later experiments after collecting more labeled data.
-
-Current release: **0.1.0**. See [changelog](CHANGELOG.md).
+`assets/` contains licensed sample images from the earlier visual exploration; the API does not use them. See [asset credits](assets/README.md).
