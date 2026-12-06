@@ -3,7 +3,7 @@
 import logging
 from datetime import datetime, timezone
 from typing import Annotated
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from google.genai import errors as genai_errors
@@ -13,10 +13,10 @@ from fashion_pairing_api.api.common.supabase import get_current_user_id, get_sup
 from fashion_pairing_api.api.wardrobe.outfits import OutfitCreate, OutfitResponse
 from fashion_pairing_api.api.wardrobe.pairings import PairingReviewRequest, PairingReviewResponse
 from fashion_pairing_api.api.wardrobe.schemas import GarmentCreate, GarmentResponse
-from fashion_pairing_api.domain.wardrobe.models import Garment, Outfit
+from fashion_pairing_api.domain.wardrobe.models import Outfit
 from fashion_pairing_api.domain.wardrobe.types import GarmentType
 from fashion_pairing_api.domain.wardrobe.validators import GarmentValidator, OutfitValidationError
-from fashion_pairing_api.image_generation import GarmentImageGenerator
+from fashion_pairing_api.image_generation import OutfitImageGenerator
 from fashion_pairing_api.models.items import Bottom, Top
 from fashion_pairing_api.repositories.garments import GarmentInUseError, GarmentRepository
 from fashion_pairing_api.repositories.outfits import OutfitRepository
@@ -34,60 +34,17 @@ def list_garments(
     client: Annotated[Client, Depends(get_supabase)],
 ) -> list[GarmentResponse]:
     rows = GarmentRepository(client).list_for_user(user_id)
-    return [_garment_response(row, client) for row in rows]
+    return [GarmentResponse.model_validate(row) for row in rows]
 
 
 @router.post("", response_model=GarmentResponse, status_code=status.HTTP_201_CREATED)
 def add_garment(
     garment: GarmentCreate,
-    http_request: Request,
     user_id: Annotated[str, Depends(get_current_user_id)],
     client: Annotated[Client, Depends(get_supabase)],
 ) -> GarmentResponse:
-    generator: GarmentImageGenerator | None = http_request.app.state.garment_image_generator
-    if generator is None:
-        raise HTTPException(status_code=503, detail="Set GEMINI_API_KEY to generate garment images.")
-    try:
-        reservation = client.rpc("reserve_garment_image", {"p_user_id": user_id}).execute().data
-    except Exception as error:
-        logger.exception("Garment image quota reservation failed")
-        raise HTTPException(status_code=503, detail="Image generation is temporarily unavailable.") from error
-    if isinstance(reservation, list):
-        reservation = reservation[0]
-    if not reservation["allowed"]:
-        reset = datetime.fromisoformat(reservation["resets_at"].replace("Z", "+00:00"))
-        retry_after = max(1, int((reset - datetime.now(timezone.utc)).total_seconds()))
-        utc_reset = reset.astimezone(timezone.utc).strftime("%-I:%M %p UTC")
-        raise HTTPException(
-            status_code=429,
-            detail=f"You’ve reached today’s limit of 2 generated garment images. Try again after {utc_reset}.",
-            headers={"Retry-After": str(retry_after)},
-        )
-
-    storage_path = f"{user_id}/{uuid4()}.png"
-    image_saved = False
-    try:
-        preview = Garment(
-            garment_id="pending", garment_type=garment.garment_type, color=garment.color,
-            pattern=garment.pattern, formality=garment.formality,
-        )
-        image = generator.generate(preview, garment.mannequin)
-        client.storage.from_("garment-thumbnails").upload(
-            storage_path, image, {"content-type": "image/png"}
-        )
-        image_saved = True
-        values = garment.model_dump(mode="json", exclude={"mannequin"})
-        values.update(image_path=storage_path, mannequin=garment.mannequin)
-        row = GarmentRepository(client).add_for_user(user_id, values)
-        return _garment_response(row, client)
-    except genai_errors.APIError as error:
-        logger.error("Gemini image generation failed code=%s: %s", error.code, error.message)
-        _rollback_image_creation(client, user_id, storage_path, image_saved)
-        raise HTTPException(status_code=502, detail="Gemini image generation failed. Please try again.") from error
-    except Exception as error:
-        logger.exception("Garment image creation failed")
-        _rollback_image_creation(client, user_id, storage_path, image_saved)
-        raise HTTPException(status_code=502, detail="Could not create the garment image. Please try again.") from error
+    row = GarmentRepository(client).add_for_user(user_id, garment.model_dump(mode="json"))
+    return GarmentResponse.model_validate(row)
 
 
 @router.delete("/{garment_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -131,9 +88,42 @@ def review_pairing(
         category="bottom", color=pants.color, pattern=pants.pattern, formality=pants.formality
     )
     pairing = run_llm("match", lambda: llm.match(top, bottom))
-    return PairingReviewResponse(
+    result = PairingReviewResponse(
         **pairing.model_dump(), suggested_outfit_name=_default_outfit_name(shirt, pants)
     )
+    generator: OutfitImageGenerator | None = http_request.app.state.outfit_image_generator
+    if generator is None:
+        result.image_message = "The pairing is ready, but image generation is unavailable."
+        return result
+
+    try:
+        reservation = client.rpc("reserve_garment_image", {"p_user_id": user_id}).execute().data
+        if isinstance(reservation, list):
+            reservation = reservation[0]
+    except Exception:
+        logger.exception("Outfit image quota reservation failed")
+        result.image_message = "The pairing is ready, but its image limit could not be checked."
+        return result
+
+    if not reservation["allowed"]:
+        reset = datetime.fromisoformat(reservation["resets_at"].replace("Z", "+00:00"))
+        utc_reset = reset.astimezone(timezone.utc).strftime("%-I:%M %p UTC")
+        result.image_message = (
+            f"Today's limit of 2 outfit images is used. Image generation resets at {utc_reset}."
+        )
+        return result
+
+    try:
+        result.image_data = generator.generate(shirt, pants, request.mannequin)
+    except genai_errors.APIError as error:
+        logger.error("Gemini outfit image generation failed code=%s: %s", error.code, error.message)
+        _release_image_quota(client, user_id)
+        result.image_message = "The pairing is ready, but Gemini couldn't create its image."
+    except Exception:
+        logger.exception("Outfit image generation failed")
+        _release_image_quota(client, user_id)
+        result.image_message = "The pairing is ready, but its image couldn't be created."
+    return result
 
 
 @wardrobe_router.get("/outfits", response_model=list[OutfitResponse])
@@ -193,22 +183,8 @@ def _default_outfit_name(shirt, pants) -> str:
     return f"{shirt_description.title()} + {pants_description.title()}"
 
 
-def _garment_response(garment, client: Client) -> GarmentResponse:
-    image_url = (
-        client.storage.from_("garment-thumbnails").create_signed_url(garment.image_path, 86400)["signedURL"]
-        if garment.image_path else None
-    )
-    return GarmentResponse(
-        garment_id=garment.garment_id, garment_type=garment.garment_type, color=garment.color,
-        pattern=garment.pattern, formality=garment.formality, image_url=image_url,
-        mannequin=garment.mannequin, created_at=garment.created_at,
-    )
-
-
-def _rollback_image_creation(client: Client, user_id: str, path: str, image_saved: bool) -> None:
+def _release_image_quota(client: Client, user_id: str) -> None:
     try:
-        if image_saved:
-            client.storage.from_("garment-thumbnails").remove([path])
         client.rpc("release_garment_image", {"p_user_id": user_id}).execute()
     except Exception:
-        logger.exception("Could not roll back failed garment image creation")
+        logger.exception("Could not release failed outfit image quota reservation")

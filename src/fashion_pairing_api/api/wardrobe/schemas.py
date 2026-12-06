@@ -1,7 +1,7 @@
 """HTTP contracts for wardrobe garment operations."""
 
-from typing import Literal
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -14,9 +14,6 @@ class GarmentCreate(BaseModel):
     color: str | None = Field(default=None, max_length=40)
     pattern: str | None = Field(default=None, max_length=40)
     formality: str | None = Field(default=None, max_length=40)
-    mannequin: Literal["female", "male"] = "female"
-
-
 class GarmentResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -25,6 +22,4 @@ class GarmentResponse(BaseModel):
     color: str | None
     pattern: str | None
     formality: str | None
-    image_url: str | None = None
-    mannequin: str | None = None
     created_at: datetime
