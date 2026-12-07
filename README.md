@@ -25,8 +25,11 @@ Wardrobe endpoints require a valid Supabase Auth access token as `Authorization:
 - `POST /wardrobe/garments` — add garment metadata. Garment cards use the app's simple local thumbnails.
 - `DELETE /wardrobe/garments/{id}` — delete a garment; returns 409 while it is included in an outfit.
 - `POST /wardrobe/pairings/review` — review a saved shirt and pants pair with Gemini and generate an outfit preview with Cloudflare Workers AI on the selected standard mannequin. Body: `{"shirt_id":"...","pants_id":"...","mannequin":"female"}` (`female` or `male`). Returns the score/verdict/explanation, `suggested_outfit_name`, and a base64 `image_data` preview with its `image_mime_type`. Users can generate 5 outfit previews per UTC day; when that limit is reached, the score still returns with a user-facing `image_message`.
-- `GET /wardrobe/outfits` — list saved outfits with their shirt and pants.
 - `POST /wardrobe/outfits` — explicitly save a reviewed pair. Body: `{"shirt_id":"...","pants_id":"...","name":"Monday"}`; `name` is optional and defaults to a deterministic garment description.
+- `GET /wardrobe/outfits` — list saved outfits with their shirt and pants.
+- `DELETE /wardrobe/outfits/{id}` — delete a saved outfit.
+
+When a reviewed outfit is saved, its generated preview is copied to the private Supabase Storage bucket `outfit-previews`; `outfits.image_path` stores the user's object path. Outfit list and save responses include a short-lived signed `image_url`. Older outfits without a stored preview continue to display garment color swatches.
 
 Create an account with `POST /auth/signup`, then sign in with `POST /auth/login`. Both accept `{"email":"...","password":"..."}`. Login returns an access token; signup also returns a session when email confirmation is disabled. When confirmation is enabled, the email link redirects to `{FRONTEND_ORIGIN}/auth/confirmed`; add that exact URL to Supabase Auth → URL Configuration → Redirect URLs, then confirm the email and log in. Send the access token as a Bearer token to the wardrobe routes. The API never accepts a client-supplied user ID.
 

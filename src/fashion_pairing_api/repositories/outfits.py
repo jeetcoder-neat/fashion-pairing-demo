@@ -20,7 +20,7 @@ class OutfitRepository:
     def list_for_user(self, user_id: str) -> list[dict]:
         outfits = self._execute(
             self._client.table("outfits")
-            .select("id, name, created_at")
+            .select("id, name, created_at, image_path")
             .eq("user_id", user_id)
             .order("created_at", desc=True)
         ).data
@@ -70,6 +70,24 @@ class OutfitRepository:
             .select("id")
         )
         return bool(response.data)
+
+    def set_image_path(self, user_id: str, outfit_id: str, image_path: str) -> None:
+        self._execute(
+            self._client.table("outfits")
+            .update({"image_path": image_path})
+            .eq("user_id", user_id)
+            .eq("id", outfit_id)
+        )
+
+    def image_path_for_user(self, user_id: str, outfit_id: str) -> str | None:
+        response = self._execute(
+            self._client.table("outfits")
+            .select("image_path")
+            .eq("user_id", user_id)
+            .eq("id", outfit_id)
+            .maybe_single()
+        )
+        return response.data.get("image_path") if response.data else None
 
     @staticmethod
     def _execute(query):
