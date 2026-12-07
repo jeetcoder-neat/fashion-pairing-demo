@@ -19,6 +19,7 @@ from fashion_pairing_api.domain.wardrobe.validators import GarmentValidator, Out
 from fashion_pairing_api.image_generation import CloudflareOutfitImageGenerator
 from fashion_pairing_api.models.items import Bottom, Top
 from fashion_pairing_api.repositories.garments import GarmentInUseError, GarmentRepository
+from fashion_pairing_api.repositories.outfit_images import OutfitImageRepository
 from fashion_pairing_api.repositories.outfits import OutfitRepository
 from fashion_pairing_api.settings import DAILY_IMAGE_GENERATION_LIMIT, GEMINI_TIMEOUT_SECONDS
 from supabase import Client
@@ -154,7 +155,8 @@ def list_outfits(
     client: Annotated[Client, Depends(get_supabase)],
 ) -> list[OutfitResponse]:
     rows = OutfitRepository(client).list_for_user(user_id)
-    return [OutfitResponse.model_validate(row) for row in rows]
+    images = OutfitImageRepository(client)
+    return [_outfit_response(row, images) for row in rows]
 
 
 @wardrobe_router.post(
@@ -181,10 +183,39 @@ def save_outfit(
         GarmentValidator().validate(Outfit("pending", name, (shirt, pants)))
     except OutfitValidationError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
-    row = OutfitRepository(client).save_for_user(
+    images = OutfitImageRepository(client)
+    image_bytes = None
+    if outfit.image_data is not None and outfit.image_mime_type is not None:
+        try:
+            image_bytes = images.decode_image(outfit.image_data, outfit.image_mime_type)
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
+
+    repository = OutfitRepository(client)
+    row = repository.save_for_user(
         user_id, name, str(outfit.shirt_id), str(outfit.pants_id)
     )
-    return OutfitResponse.model_validate(row)
+    image_message = None
+    uploaded_path = None
+    if image_bytes is not None and outfit.image_mime_type is not None:
+        try:
+            uploaded_path = images.save_for_user(
+                user_id, str(row["id"]), image_bytes, outfit.image_mime_type
+            )
+            repository.set_image_path(user_id, str(row["id"]), uploaded_path)
+            row = next(
+                item for item in repository.list_for_user(user_id)
+                if str(item["id"]) == str(row["id"])
+            )
+        except Exception:
+            logger.exception("Could not persist saved outfit preview")
+            if uploaded_path:
+                try:
+                    images.delete(uploaded_path)
+                except Exception:
+                    logger.exception("Could not clean up unlinked outfit preview")
+            image_message = "Outfit saved, but its preview couldn't be stored."
+    return _outfit_response(row, images, image_message)
 
 
 @wardrobe_router.delete("/outfits/{outfit_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -193,9 +224,16 @@ def delete_outfit(
     user_id: Annotated[str, Depends(get_current_user_id)],
     client: Annotated[Client, Depends(get_supabase)],
 ) -> Response:
-    deleted = OutfitRepository(client).delete_for_user(user_id, str(outfit_id))
+    repository = OutfitRepository(client)
+    image_path = repository.image_path_for_user(user_id, str(outfit_id))
+    deleted = repository.delete_for_user(user_id, str(outfit_id))
     if not deleted:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Outfit not found.")
+    if image_path:
+        try:
+            OutfitImageRepository(client).delete(image_path)
+        except Exception:
+            logger.exception("Could not delete removed outfit preview")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -203,6 +241,21 @@ def _default_outfit_name(shirt, pants) -> str:
     shirt_description = " ".join(value for value in (shirt.color, "shirt") if value)
     pants_description = " ".join(value for value in (pants.color, "pants") if value)
     return f"{shirt_description.title()} + {pants_description.title()}"
+
+
+def _outfit_response(
+    row: dict, images: OutfitImageRepository, image_message: str | None = None
+) -> OutfitResponse:
+    image_url = None
+    if row.get("image_path"):
+        try:
+            image_url = images.signed_url(row["image_path"])
+        except Exception:
+            logger.exception("Could not create saved outfit preview URL")
+            image_message = image_message or "Outfit saved, but its preview couldn't be loaded."
+    return OutfitResponse.model_validate(
+        {**row, "image_url": image_url, "image_message": image_message}
+    )
 
 
 def _release_image_quota(client: Client, user_id: str) -> None:
