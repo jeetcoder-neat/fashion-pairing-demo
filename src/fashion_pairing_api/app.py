@@ -19,6 +19,7 @@ from fashion_pairing_api.api.pair.router import router as pair_router
 from fashion_pairing_api.api.recommend.router import router as recommend_router
 from fashion_pairing_api.api.wardrobe.router import router as wardrobe_router
 from fashion_pairing_api.api.wardrobe.router import wardrobe_router as wardrobe_api_router
+from fashion_pairing_api.api.wardrobe.calendar_router import router as calendar_router
 from fashion_pairing_api.llm import FashionLLM
 from fashion_pairing_api.image_generation import CloudflareOutfitImageGenerator
 from fashion_pairing_api.settings import (
@@ -106,3 +107,4 @@ app.include_router(pair_router)
 app.include_router(recommend_router)
 app.include_router(wardrobe_router)
 app.include_router(wardrobe_api_router)
+app.include_router(calendar_router)
