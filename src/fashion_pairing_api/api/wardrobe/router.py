@@ -12,6 +12,7 @@ from fashion_pairing_api.api.common.llm import get_fashion_llm, run_llm
 from fashion_pairing_api.api.common.supabase import get_current_user_id, get_supabase
 from fashion_pairing_api.api.wardrobe.outfits import OutfitCreate, OutfitResponse
 from fashion_pairing_api.api.wardrobe.pairings import PairingReviewRequest, PairingReviewResponse
+from fashion_pairing_api.api.wardrobe.responses import outfit_response
 from fashion_pairing_api.api.wardrobe.schemas import GarmentCreate, GarmentResponse
 from fashion_pairing_api.domain.wardrobe.models import Outfit
 from fashion_pairing_api.domain.wardrobe.types import GarmentType
@@ -156,7 +157,7 @@ def list_outfits(
 ) -> list[OutfitResponse]:
     rows = OutfitRepository(client).list_for_user(user_id)
     images = OutfitImageRepository(client)
-    return [_outfit_response(row, images) for row in rows]
+    return [outfit_response(row, images) for row in rows]
 
 
 @wardrobe_router.post(
@@ -215,7 +216,7 @@ def save_outfit(
                 except Exception:
                     logger.exception("Could not clean up unlinked outfit preview")
             image_message = "Outfit saved, but its preview couldn't be stored."
-    return _outfit_response(row, images, image_message)
+    return outfit_response(row, images, image_message)
 
 
 @wardrobe_router.delete("/outfits/{outfit_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -241,21 +242,6 @@ def _default_outfit_name(shirt, pants) -> str:
     shirt_description = " ".join(value for value in (shirt.color, "shirt") if value)
     pants_description = " ".join(value for value in (pants.color, "pants") if value)
     return f"{shirt_description.title()} + {pants_description.title()}"
-
-
-def _outfit_response(
-    row: dict, images: OutfitImageRepository, image_message: str | None = None
-) -> OutfitResponse:
-    image_url = None
-    if row.get("image_path"):
-        try:
-            image_url = images.signed_url(row["image_path"])
-        except Exception:
-            logger.exception("Could not create saved outfit preview URL")
-            image_message = image_message or "Outfit saved, but its preview couldn't be loaded."
-    return OutfitResponse.model_validate(
-        {**row, "image_url": image_url, "image_message": image_message}
-    )
 
 
 def _release_image_quota(client: Client, user_id: str) -> None:

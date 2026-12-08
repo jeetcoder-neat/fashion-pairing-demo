@@ -28,8 +28,13 @@ Wardrobe endpoints require a valid Supabase Auth access token as `Authorization:
 - `POST /wardrobe/outfits` — explicitly save a reviewed pair. Body: `{"shirt_id":"...","pants_id":"...","name":"Monday"}`; `name` is optional and defaults to a deterministic garment description.
 - `GET /wardrobe/outfits` — list saved outfits with their shirt and pants.
 - `DELETE /wardrobe/outfits/{id}` — delete a saved outfit.
+- `GET /wardrobe/calendar?start_date=YYYY-MM-DD&end_date=YYYY-MM-DD` — list planned outfits for an inclusive date range (up to 63 days).
+- `PUT /wardrobe/calendar/{calendar_date}` with `{"outfit_id":"..."}` — plan or replace the saved outfit for a user-owned calendar date.
+- `DELETE /wardrobe/calendar/{calendar_date}` — clear the planned outfit for that date.
 
 When a reviewed outfit is saved, its generated preview is copied to the private Supabase Storage bucket `outfit-previews`; `outfits.image_path` stores the user's object path. Outfit list and save responses include a short-lived signed `image_url`. Older outfits without a stored preview continue to display garment color swatches.
+
+The Calendar tab assigns one saved outfit per user and date. Dates are stored as SQL `DATE` values (not timestamps), so the user's selected day cannot shift across time zones. The composite `(user_id, calendar_date)` primary key enforces one plan per day, while a composite foreign key restricts assignments to the same user's outfits. See [the calendar design](docs/calendar-planner-design.md) and apply its migration before using the calendar API.
 
 Create an account with `POST /auth/signup`, then sign in with `POST /auth/login`. Both accept `{"email":"...","password":"..."}`. Login returns an access token; signup also returns a session when email confirmation is disabled. When confirmation is enabled, the email link redirects to `{FRONTEND_ORIGIN}/auth/confirmed`; add that exact URL to Supabase Auth → URL Configuration → Redirect URLs, then confirm the email and log in. Send the access token as a Bearer token to the wardrobe routes. The API never accepts a client-supplied user ID.
 
