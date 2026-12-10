@@ -31,10 +31,14 @@ Wardrobe endpoints require a valid Supabase Auth access token as `Authorization:
 - `GET /wardrobe/calendar?start_date=YYYY-MM-DD&end_date=YYYY-MM-DD` — list planned outfits for an inclusive date range (up to 63 days).
 - `PUT /wardrobe/calendar/{calendar_date}` with `{"outfit_id":"..."}` — plan or replace the saved outfit for a user-owned calendar date.
 - `DELETE /wardrobe/calendar/{calendar_date}` — clear the planned outfit for that date.
+- `GET /wardrobe/ootd?date=YYYY-MM-DD&exclude_outfit_id=...` — recommend an outfit not already planned for that date. The least recently worn outfit wins, with random tie-breaking. `date` defaults to the server's current date; pass `exclude_outfit_id` to skip a suggestion.
+- `POST /wardrobe/ootd/wear` with `{"outfit_id":"...","worn_date":"YYYY-MM-DD"}` — record that the outfit was worn. This explicit action is the only one that updates rotation history.
 
 When a reviewed outfit is saved, its generated preview is copied to the private Supabase Storage bucket `outfit-previews`; `outfits.image_path` stores the user's object path. Outfit list and save responses include a short-lived signed `image_url`. Older outfits without a stored preview continue to display garment color swatches.
 
 The Calendar tab assigns one saved outfit per user and date. Dates are stored as SQL `DATE` values (not timestamps), so the user's selected day cannot shift across time zones. The composite `(user_id, calendar_date)` primary key enforces one plan per day, while a composite foreign key restricts assignments to the same user's outfits. See [the calendar design](docs/calendar-planner-design.md) and apply its migration before using the calendar API.
+
+OOTD uses per-outfit rotation history: unseen outfits rank first, followed by the outfits with the oldest `last_worn_date`. It excludes outfits already planned for the requested day. Skipping is transient through `exclude_outfit_id`; only the explicit wear endpoint changes history. Apply `supabase/migrations/202612100001_outfit_rotation.sql` before using these endpoints.
 
 Create an account with `POST /auth/signup`, then sign in with `POST /auth/login`. Both accept `{"email":"...","password":"..."}`. Login returns an access token; signup also returns a session when email confirmation is disabled. When confirmation is enabled, the email link redirects to `{FRONTEND_ORIGIN}/auth/confirmed`; add that exact URL to Supabase Auth → URL Configuration → Redirect URLs, then confirm the email and log in. Send the access token as a Bearer token to the wardrobe routes. The API never accepts a client-supplied user ID.
 
